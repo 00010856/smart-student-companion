@@ -1,5 +1,7 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { colors } from "@/styles/colors";
+
 
 export default function TabsLayout() {
   return (
@@ -30,6 +32,7 @@ export default function TabsLayout() {
           )
         }}
       />
+
       <Tabs.Screen
         name="schedule"
         options={{
@@ -39,6 +42,17 @@ export default function TabsLayout() {
           )
         }}
       />
+
+      <Tabs.Screen
+        name="courses"
+        options={{
+          title: "Courses",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="book-outline" color={color} size={size} />
+          )
+        }}
+      />
+
       <Tabs.Screen
         name="map"
         options={{
@@ -48,6 +62,7 @@ export default function TabsLayout() {
           )
         }}
       />
+
       <Tabs.Screen
         name="settings"
         options={{
