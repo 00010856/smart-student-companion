@@ -1,0 +1,6 @@
+@base_address = http://localhost:5039
+
+GET {{base_address}}/
+Accept: application/json
+
+###

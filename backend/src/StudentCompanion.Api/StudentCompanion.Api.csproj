@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>SmartStudentCompanion.Api</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.8"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\StudentCompanion.Core\StudentCompanion.Core.csproj" />
+      <ProjectReference Include="..\StudentCompanion.Infrastructure\StudentCompanion.Infrastructure.csproj" />
+      <ProjectReference Include="..\StudentCompanion.Scraper\StudentCompanion.Scraper.csproj" />
+    </ItemGroup>
+
+</Project>
