@@ -3,4 +3,36 @@
 GET {{base_address}}/
 Accept: application/json
 
+### List all campuses (with coordinates)
+GET {{base_address}}/api/campuses
+Accept: application/json
+
+### Resolve a Manufacture room code: MF410 -> Manufacture, building F, floor 4, room 10
+GET {{base_address}}/api/rooms/MF410
+Accept: application/json
+
+### Resolve an Arsenal room code
+GET {{base_address}}/api/rooms/AR152
+Accept: application/json
+
+### Named amphitheatre (special case)
+GET {{base_address}}/api/rooms/Amphi Valade
+Accept: application/json
+
+### Unrecognized code (returns 404 with explanation)
+GET {{base_address}}/api/rooms/ZZ999
+Accept: application/json
+
+### Route: same building (MF410 -> MF110)
+GET {{base_address}}/api/navigation/route?from=MF410&to=MF110
+Accept: application/json
+
+### Route: same campus, different building (MF410 -> MB210)
+GET {{base_address}}/api/navigation/route?from=MF410&to=MB210
+Accept: application/json
+
+### Route: cross-campus (MF410 -> AR152)
+GET {{base_address}}/api/navigation/route?from=MF410&to=AR152
+Accept: application/json
+
 ###
