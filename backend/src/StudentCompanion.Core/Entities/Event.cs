@@ -6,17 +6,17 @@ public class Event
 
     public int UserId { get; set; }
 
-    public User User { get; set; }
+    public User User { get; set; }  = null!;
 
     public int CourseId { get; set; }
 
-    public Course Course { get; set; }
+    public Course Course { get; set; }  = null!;
 
     public int? ProfessorId { get; set; }
 
     public Professor? Professor { get; set; }
 
-    public string Room { get; set; }
+    public string Room { get; set; }  = null!;
 
     public DateTime StartTime { get; set; }
 
@@ -24,5 +24,5 @@ public class Event
     
     public string? Color { get; set; }
 
-    public string SyncHash { get; set; }
+    public string SyncHash { get; set; }  = null!;
 }

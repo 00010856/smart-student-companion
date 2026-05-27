@@ -4,9 +4,9 @@ public class User
 {
     public int Id { get; set; }
 
-    public string Email { get; set; }
+    public string Email { get; set; }  = null!;
 
-    public string UniversityUsername { get; set; }
+    public string UniversityUsername { get; set; }  = null!;
 
     public DateTime LastSyncAt { get; set; }
 

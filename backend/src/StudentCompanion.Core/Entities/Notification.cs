@@ -6,9 +6,9 @@ public class Notification
 
     public int UserId { get; set; }
 
-    public User User { get; set; }
+    public User User { get; set; }  = null!;
 
-    public string Message { get; set; }
+    public string Message { get; set; }  = null!;
 
     public DateTime CreatedAt { get; set; }
 
