@@ -10,10 +10,10 @@ namespace StudentCompanion.CampusNavigation.Services;
 public sealed class WalkTimeOptions
 {
     /// <summary>Minutes added per floor when leaving the origin / reaching the destination.</summary>
-    public int MinutesPerFloor { get; init; } = 2;
+    public int MinutesPerFloor { get; init; } = 1;
 
     /// <summary>Horizontal walk within a single building.</summary>
-    public int SameBuildingMinutes { get; init; } = 3;
+    public int SameBuildingMinutes { get; init; } = 2;
 
     /// <summary>Horizontal walk between two different buildings on the same campus.</summary>
     public int InterBuildingSameCampusMinutes { get; init; } = 5;

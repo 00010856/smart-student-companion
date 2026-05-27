@@ -15,10 +15,6 @@ Accept: application/json
 GET {{base_address}}/api/rooms/AR152
 Accept: application/json
 
-### Named amphitheatre (special case)
-GET {{base_address}}/api/rooms/Amphi Valade
-Accept: application/json
-
 ### Unrecognized code (returns 404 with explanation)
 GET {{base_address}}/api/rooms/ZZ999
 Accept: application/json
@@ -34,5 +30,3 @@ Accept: application/json
 ### Route: cross-campus (MF410 -> AR152)
 GET {{base_address}}/api/navigation/route?from=MF410&to=AR152
 Accept: application/json
-
-###

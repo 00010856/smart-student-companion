@@ -46,54 +46,44 @@ public static class CampusData
     /// the parser also recognises by code prefix (e.g. the Rempart building
     /// shares "R" room codes with these amphis).
     /// </summary>
-    public static readonly IReadOnlyDictionary<string, (string Campus, string? Building, string DisplayName)> AmphiByName =
-        new Dictionary<string, (string, string?, string)>(StringComparer.OrdinalIgnoreCase)
+    public static readonly IReadOnlyDictionary<string, (string Campus, string? Building, int? Floor, string DisplayName)> AmphiByName =
+        new Dictionary<string, (string, string?, int?, string)>(StringComparer.OrdinalIgnoreCase)
         {
-            // ── Arsenal: amphis A-I each sit in their own lettered wing on the
-            //    main Arsenal building (per campus map). Each entry has two
-            //    accepted aliases — the ADE-style short form ("A DESPAX") and
-            //    the full historical name ("Michel-Despax").
-            ["ADESPAX"]           = (Arsenal, "A", "A Despax"),
-            ["MICHELDESPAX"]      = (Arsenal, "A", "A Despax"),
-            ["BHEBRAUD"]          = (Arsenal, "B", "B Hébraud"),
-            ["PIERREHEBRAUD"]     = (Arsenal, "B", "B Hébraud"),
-            ["CMONTANE"]          = (Arsenal, "C", "C Montané"),
-            ["MONTANEDELAROQUE"]  = (Arsenal, "C", "C Montané"),
-            ["DPRAYNAUD"]         = (Arsenal, "D", "D P. Raynaud"),
-            ["PIERRERAYNAUD"]     = (Arsenal, "D", "D P. Raynaud"),
-            ["EMAURY"]            = (Arsenal, "E", "E Maury"),
-            ["JACQUESMAURY"]      = (Arsenal, "E", "E Maury"),
-            ["FDAUVILLIER"]       = (Arsenal, "F", "F Dauvillier"),
-            ["JEANDAUVILLIER"]    = (Arsenal, "F", "F Dauvillier"),
-            ["GOURLIAC"]          = (Arsenal, "G", "G Ourliac"),
-            ["PAULOURLIAC"]       = (Arsenal, "G", "G Ourliac"),
-            ["H"]                 = (Arsenal, "H", "H"),
-            ["IMESTRE"]           = (Arsenal, "I", "I Mestre"),
-            ["ACHILLEMESTRE"]     = (Arsenal, "I", "I Mestre"),
+            ["ADESPAX"]           = (Arsenal, "A", 0, "A Despax"),
+            ["MICHELDESPAX"]      = (Arsenal, "A", 0, "A Despax"),
+            ["BHEBRAUD"]          = (Arsenal, "B", 0, "B Hébraud"),
+            ["PIERREHEBRAUD"]     = (Arsenal, "B", 0, "B Hébraud"),
+            ["CMONTANE"]          = (Arsenal, "C", 0, "C Montané"),
+            ["MONTANEDELAROQUE"]  = (Arsenal, "C", 0, "C Montané"),
+            ["DPRAYNAUD"]         = (Arsenal, "D", 0, "D P. Raynaud"),
+            ["PIERRERAYNAUD"]     = (Arsenal, "D", 0, "D P. Raynaud"),
+            ["EMAURY"]            = (Arsenal, "E", 0, "E Maury"),
+            ["JACQUESMAURY"]      = (Arsenal, "E", 0, "E Maury"),
+            ["FDAUVILLIER"]       = (Arsenal, "F", 0, "F Dauvillier"),
+            ["JEANDAUVILLIER"]    = (Arsenal, "F", 0, "F Dauvillier"),
+            ["GOURLIAC"]          = (Arsenal, "G", 0, "G Ourliac"),
+            ["PAULOURLIAC"]       = (Arsenal, "G", 0, "G Ourliac"),
+            ["H"]                 = (Arsenal, "H", 0, "H"),
+            ["IMESTRE"]           = (Arsenal, "I", 0, "I Mestre"),
+            ["ACHILLEMESTRE"]     = (Arsenal, "I", 0, "I Mestre"),
 
-            // ── Arsenal / Rempart wing — separate building on the east side of
-            //    the Arsenal site that owns the "R###" room codes.
-            ["REMPART1"]     = (Arsenal, "Rempart", "Rempart 1"),
-            ["REMPART3"]     = (Arsenal, "Rempart", "Rempart 3"),
+            ["REMPART1"]     = (Arsenal, "Rempart", 0, "Rempart 1"),
+            ["REMPART3"]     = (Arsenal, "Rempart", 0, "Rempart 3"),
 
-            // ── Anciennes Facultés (main site) — amphis sit in lettered wings A-D.
-            ["DUPEYROUX"]    = (AnciennesFacultes, "A", "Dupeyroux"),
-            ["COUZINET"]     = (AnciennesFacultes, "B", "Couzinet"),
-            ["BOYER"]        = (AnciennesFacultes, "B", "Boyer"),
-            ["MARSAN"]       = (AnciennesFacultes, "B", "Marsan"),
-            ["V"]            = (AnciennesFacultes, "C", "V"),
-            ["CUJAS"]        = (AnciennesFacultes, "D", "Cujas"),
 
-            // ── Anciennes Facultés / Sciences Po building (wing E, 3rd floor) —
-            //    the historic Sciences Po block, same building as "PC###" rooms.
-            ["JAURES"]       = (AnciennesFacultes, "Sciences Po", "Jaurès"),
-            ["MONTESQUIEU"]  = (AnciennesFacultes, "Sciences Po", "Montesquieu"),
-            ["HERITIER"]     = (AnciennesFacultes, "Sciences Po", "Héritier"),
+            ["DUPEYROUX"]    = (AnciennesFacultes, "A", 0, "Dupeyroux"),
+            ["COUZINET"]     = (AnciennesFacultes, "B", 0, "Couzinet"),
+            ["BOYER"]        = (AnciennesFacultes, "B", 0, "Boyer"),
+            ["MARSAN"]       = (AnciennesFacultes, "B", 0, "Marsan"),
+            ["V"]            = (AnciennesFacultes, "C", 0, "V"),
+            ["CUJAS"]        = (AnciennesFacultes, "D", 0, "Cujas"),
 
-            // ── Manufacture des Tabacs — Guy-Isaac / Colloques are aliases for
-            //    the same amphi in building I (2nd floor).
-            ["GUYISAAC"]   = (Manufacture, "I", "Guy-Isaac"),
-            ["COLLOQUES"]  = (Manufacture, "I", "Colloques"),
+            ["JAURES"]       = (AnciennesFacultes, "Sciences Po", 3, "Jaurès"),
+            ["MONTESQUIEU"]  = (AnciennesFacultes, "Sciences Po", 3, "Montesquieu"),
+            ["HERITIER"]     = (AnciennesFacultes, "Sciences Po", 3, "Héritier"),
+
+            ["GUYISAAC"]   = (Manufacture, "I", 0, "Guy-Isaac"),
+            ["COLLOQUES"]  = (Manufacture, "I", 0, "Colloques"),
         };
 
     public static Campus? FindByName(string name) =>

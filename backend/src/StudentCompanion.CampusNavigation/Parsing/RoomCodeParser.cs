@@ -88,7 +88,7 @@ public static partial class RoomCodeParser
         {
             var campus = CampusData.FindByName(entry.Campus)!;
             return new RoomLocation(raw, Recognized: true, campus.Name, campus.Code,
-                Building: entry.Building, Floor: null, RoomNumber: null,
+                Building: entry.Building, Floor: entry.Floor, RoomNumber: null,
                 Note: $"Amphi {entry.DisplayName}");
         }
 
