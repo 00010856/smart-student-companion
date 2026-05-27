@@ -13,7 +13,7 @@ public sealed class WalkTimeOptions
     public int MinutesPerFloor { get; init; } = 1;
 
     /// <summary>Horizontal walk within a single building.</summary>
-    public int SameBuildingMinutes { get; init; } = 2;
+    public int HallwayMinutes { get; init; } = 2;
 
     /// <summary>Horizontal walk between two different buildings on the same campus.</summary>
     public int InterBuildingSameCampusMinutes { get; init; } = 5;
@@ -73,7 +73,7 @@ public static class WalkTimeCalculator
         {
             var sameBuilding = string.Equals(from.Building, to.Building, StringComparison.OrdinalIgnoreCase);
             return sameBuilding
-                ? (options.SameBuildingMinutes, "same-building", null)
+                ? (options.HallwayMinutes, "same-building", null)
                 : (options.InterBuildingSameCampusMinutes, "same-campus", null);
         }
 
