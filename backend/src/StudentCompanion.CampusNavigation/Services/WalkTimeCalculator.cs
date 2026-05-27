@@ -72,9 +72,12 @@ public static class WalkTimeCalculator
         if (from.Building is not null && to.Building is not null)
         {
             var sameBuilding = string.Equals(from.Building, to.Building, StringComparison.OrdinalIgnoreCase);
-            return sameBuilding
-                ? (options.HallwayMinutes, "same-building", null)
-                : (options.InterBuildingSameCampusMinutes, "same-campus", null);
+            if (sameBuilding)
+            {
+                var hallway = CampusData.GetHallwayMinutes(from.CampusName, options.HallwayMinutes);
+                return (hallway, "same-building", null);
+            }
+            return (options.InterBuildingSameCampusMinutes, "same-campus", null);
         }
 
         // Same campus but buildings are not encoded (Arsenal / Anciennes codes).

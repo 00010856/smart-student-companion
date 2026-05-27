@@ -39,6 +39,27 @@ public static class CampusData
     public const int SameCampusMinutes = 2;
 
     /// <summary>
+    /// Default same-floor hallway time (in minutes) per campus. Used when two
+    /// rooms share a building; older / larger sites tend to have longer
+    /// corridors, hence the variation.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, int> HallwayMinutesByCampus =
+        new Dictionary<string, int>
+        {
+            [Arsenal]           = 4,
+            [AnciennesFacultes] = 3,
+            [Manufacture]       = 2,
+            [Tse]               = 2,
+        };
+
+    /// <summary>
+    /// Resolves the hallway time for a campus, falling back to the supplied
+    /// <paramref name="fallback"/> when the campus has no entry.
+    /// </summary>
+    public static int GetHallwayMinutes(string campus, int fallback) =>
+        HallwayMinutesByCampus.TryGetValue(campus, out var perCampus) ? perCampus : fallback;
+
+    /// <summary>
     /// Named amphitheatres found on the campus maps, keyed by an accent-stripped
     /// upper-case name with non-alphanumeric characters removed (so "MICHELDESPAX"
     /// matches "Michel-Despax" and "DPRAYNAUD" matches "D P.RAYNAUD"). The
