@@ -4,7 +4,7 @@ using StudentCompanion.Core.Entities;
 
 namespace StudentCompanion.Infrastructure.Persistence;
 
-public class ApplicationDbContext(IConfiguration configuration) : DbContext
+public class ApplicationDbContext : DbContext
 {
     private const string DbConnection = "DefaultConnection";
 
@@ -20,17 +20,18 @@ public class ApplicationDbContext(IConfiguration configuration) : DbContext
 
     public DbSet<Notification> Notifications { get; set; }
 
+    public ApplicationDbContext()
+    {
+    }
+
+    public ApplicationDbContext(DbContextOptions options) : base(options)
+    {
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(ApplicationDbContext).Assembly);
-    }
-
-    protected override void OnConfiguring(
-        DbContextOptionsBuilder optionsBuilder)
-    {
-        optionsBuilder.UseNpgsql(
-            configuration.GetConnectionString(DbConnection));
     }
 }

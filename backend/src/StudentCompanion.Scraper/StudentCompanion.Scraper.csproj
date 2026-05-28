@@ -8,6 +8,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\StudentCompanion.Application\StudentCompanion.Application.csproj" />
       <ProjectReference Include="..\StudentCompanion.Core\StudentCompanion.Core.csproj" />
     </ItemGroup>
 
