@@ -26,10 +26,10 @@ public class TimetableService : ITimetableService
         var scrapedEvents = await _scraper.ScrapeUserTimetable(request);
 
         var courses = await _context.Courses
-            .ToDictionaryAsync(x => x.Name.ToLower());
+            .ToDictionaryAsync(x => x.Name.ToLowerInvariant());
 
         var professors = await _context.Professors
-            .ToDictionaryAsync(x => x.FullName.ToLower());
+            .ToDictionaryAsync(x => x.FullName.ToLowerInvariant());
 
         var existingHashes = await _context.Events
             .Select(x => x.SyncHash)
@@ -84,8 +84,7 @@ public class TimetableService : ITimetableService
 
             var entity = new Event
             {
-                UserId =
-                    user.Id, // UserId is not available here. what do you suggest? It is coming from a user request when they are annonymous, they supply intranet username and password to login, but not their id used by this project internally
+                UserId = user.Id,
 
                 Course = course,
 
@@ -106,7 +105,7 @@ public class TimetableService : ITimetableService
         }
 
         var inserted = await _context.SaveChangesAsync();
-        Console.WriteLine("Empty line");
+        Console.WriteLine($"{inserted} rows affected.");
     }
 
     private async Task<User> CreateUser(string universityUsername)

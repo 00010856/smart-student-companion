@@ -3,10 +3,10 @@ using StudentCompanion.Infrastructure.Services;
 
 namespace StudentCompanion.Infrastructure.Jobs;
 
-public class TimetableScraperJob(ITimetableService timetableScraper)
+public class TimetableScraperJob(ITimetableService timetableService)
 {
     public async Task ExecuteAsync(GetTimetableRequest request)
     {
-        await timetableScraper.SyncAsync(request);
+        await timetableService.SyncAsync(request);
     }
 }

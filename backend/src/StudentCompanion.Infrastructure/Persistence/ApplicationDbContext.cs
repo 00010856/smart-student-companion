@@ -1,13 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using StudentCompanion.Core.Entities;
 
 namespace StudentCompanion.Infrastructure.Persistence;
 
 public class ApplicationDbContext : DbContext
 {
-    private const string DbConnection = "DefaultConnection";
-
     public DbSet<User> Users { get; set; }
 
     public DbSet<Course> Courses { get; set; }

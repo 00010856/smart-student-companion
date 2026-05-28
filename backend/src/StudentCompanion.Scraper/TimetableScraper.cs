@@ -59,7 +59,7 @@ public class TimetableScraper : ITimetableScraper
         var endWeek = ISOWeek.GetWeekOfYear(request.ToDate);
         var result = new List<ScrapedEvent>();
 
-        await timetablePage.WaitForTimeoutAsync(5000);
+        await timetablePage.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         for (var week = startWeek;
              week <= endWeek;
@@ -162,7 +162,7 @@ public class TimetableScraper : ITimetableScraper
               
               
               
-              const events = Array.from(
+              return Array.from(
                 document.querySelectorAll("#Planning .event")
               )
               .map((ev) => {
@@ -223,16 +223,12 @@ public class TimetableScraper : ITimetableScraper
                   Date: `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`,
                   StartTime: startTime,
                   EndTime: endTime,
-                  CourseName: lines[0] || null,
-                  Room: lines[1] || null,
-                  ProfessorName: lines[2] || null
+                  CourseName: lines[0] || "",
+                  Room: lines[1] || "",
+                  ProfessorName: lines[2] || ""
                 };
               })
               .filter(Boolean);
-              
-              console.log("Events are: ", events);
-
-              return events;
             }
             """);
     }
