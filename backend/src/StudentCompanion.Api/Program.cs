@@ -1,3 +1,6 @@
+using Hangfire;
+using SmartStudentCompanion.Api.Endpoints;
+using StudentCompanion.Application.Extensions;
 using StudentCompanion.Infrastructure.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,7 +9,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-builder.Services.AddInfrastructure();
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddApplication();
 
 var app = builder.Build();
 
@@ -19,6 +23,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapGet("/", () => "Hello World!");
+app.UseHangfireDashboard();
+app.MapTimetableEndpoints();
 
 app.Run();
 

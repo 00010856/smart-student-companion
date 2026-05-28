@@ -11,7 +11,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(x => x.UniversityUsername).IsUnique();
         builder.Property(x => x.UniversityUsername).HasMaxLength(50);
         
-        builder.HasIndex(x => x.Email).IsUnique();
-        builder.Property(x => x.Email).HasMaxLength(70);
+        builder
+            .Property(x => x.LastSyncAt)
+            .HasColumnType("timestamp without time zone");
     }
 }

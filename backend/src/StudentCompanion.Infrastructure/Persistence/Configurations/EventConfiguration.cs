@@ -16,9 +16,19 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
             })
             .IsUnique();
 
+        builder.HasIndex(x => x.SyncHash).IsUnique();
+
         builder.Property(x => x.Color).HasMaxLength(40);
         builder.Property(x => x.Room).HasMaxLength(40);
 
         builder.Property(x => x.SyncHash).HasMaxLength(300);
+        
+        builder
+            .Property(x => x.StartTime)
+            .HasColumnType("timestamp without time zone");
+        
+        builder
+            .Property(x => x.EndTime)
+            .HasColumnType("timestamp without time zone");
     }
 }

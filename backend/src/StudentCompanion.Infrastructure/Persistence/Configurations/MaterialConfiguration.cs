@@ -10,5 +10,9 @@ public class MaterialConfiguration : IEntityTypeConfiguration<Material>
     {
         builder.Property(x => x.Title).HasMaxLength(200);
         builder.Property(x => x.Url).HasMaxLength(200);
+        
+        builder
+            .Property(x => x.Deadline)
+            .HasColumnType("timestamp without time zone");
     }
 }
