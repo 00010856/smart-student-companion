@@ -4,10 +4,16 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     </PropertyGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\StudentCompanion.Application\StudentCompanion.Application.csproj" />
       <ProjectReference Include="..\StudentCompanion.Core\StudentCompanion.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Microsoft.Playwright" Version="1.60.0" />
     </ItemGroup>
 
 </Project>
