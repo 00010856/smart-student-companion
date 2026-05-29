@@ -1,9 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { colors } from "../styles/colors";
 import { radius } from "../styles/radius";
 
-export default function AppHeader() {
+type Props = {
+  unreadCount?: number;
+};
+
+export default function AppHeader({ unreadCount = 0 }: Props) {
+  const router = useRouter();
+
   return (
     <View style={styles.header}>
       <View style={styles.userRow}>
@@ -13,8 +20,18 @@ export default function AppHeader() {
         <Text style={styles.userName}>Jeeyun</Text>
       </View>
 
-      <TouchableOpacity style={styles.notification}>
+      <TouchableOpacity
+        style={styles.notification}
+        onPress={() => router.push("/notifications")}
+      >
         <Ionicons name="notifications-outline" size={20} color={colors.text} />
+        {unreadCount > 0 && (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </Text>
+          </View>
+        )}
       </TouchableOpacity>
     </View>
   );
@@ -59,5 +76,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: "#E5E7EB",
+  },
+  badge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.red,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+    borderWidth: 2,
+    borderColor: colors.bg,
+  },
+  badgeText: {
+    color: "#FFFFFF",
+    fontSize: 9,
+    fontWeight: "900",
   },
 });

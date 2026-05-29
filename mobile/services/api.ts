@@ -1,6 +1,7 @@
 import { EventItem } from "../types/event";
+import { NotificationItem } from "../types/notification";
 
-export const API_BASE = "http://172.20.10.3:8080";
+export const API_BASE = "http://192.168.1.10:8080";
 
 export async function getEvents(): Promise<EventItem[]> {
   const res = await fetch(`${API_BASE}/api/events`);
@@ -14,4 +15,17 @@ export async function syncEvents(): Promise<EventItem[]> {
 
   const data = await res.json();
   return data.events || [];
+}
+
+export async function getNotifications(): Promise<NotificationItem[]> {
+  const res = await fetch(`${API_BASE}/api/notifications`);
+  return res.json();
+}
+
+export async function markNotificationRead(id: number): Promise<void> {
+  await fetch(`${API_BASE}/api/notifications/${id}/read`, { method: "PATCH" });
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  await fetch(`${API_BASE}/api/notifications/read-all`, { method: "POST" });
 }

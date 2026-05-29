@@ -10,7 +10,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AppHeader from "../../components/AppHeader";
+import { useNotifications } from "../../hooks/useNotifications";
 import { getEvents, syncEvents } from "../../services/api";
+import { rescheduleIfEnabled } from "./settings";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { EventItem } from "../../types/event";
@@ -20,11 +22,13 @@ export default function HomeScreen() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const { unreadCount } = useNotifications();
 
   async function load() {
     try {
       const data = await getEvents();
       setEvents(data);
+      rescheduleIfEnabled(data);
     } finally {
       setLoading(false);
     }
@@ -33,7 +37,10 @@ export default function HomeScreen() {
   async function handleSync() {
     setSyncing(true);
     const data = await syncEvents();
-    if (data.length > 0) setEvents(data);
+    if (data.length > 0) {
+      setEvents(data);
+      rescheduleIfEnabled(data);
+    }
     await load();
     setSyncing(false);
   }
@@ -54,7 +61,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <AppHeader />
+      <AppHeader unreadCount={unreadCount} />
 
       <View style={styles.alertCard}>
         <View style={styles.alertIcon}>

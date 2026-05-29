@@ -49,6 +49,9 @@ app-example
 ##
 ## Get latest from `dotnet new gitignore`
 
+# SQLite local database
+*.db
+
 # dotenv files
 .env
 
