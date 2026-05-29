@@ -1,42 +1,89 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+
 import { colors } from "../styles/colors";
 import { radius } from "../styles/radius";
 import { EventItem } from "../types/event";
 import { formatTime } from "../utils/time";
 
+function formatDate(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Date";
+
+  return date.toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  });
+}
+
+function isExamEvent(event: EventItem) {
+  const color = event.color?.toLowerCase() || "";
+  const text = `${event.course || event.title || ""} ${event.room || ""}`.toLowerCase();
+
+  return (
+    color.includes("red") ||
+    color.includes("#ff0000") ||
+    color.includes("rgb(255, 0, 0)") ||
+    color.includes("rgba(255, 0, 0") ||
+    text.includes("exam") ||
+    text.includes("examen") ||
+    text.includes("partiel")
+  );
+}
+
 export default function SelectedCourseCard({ event }: { event: EventItem }) {
   return (
     <View style={styles.card}>
-      <View style={styles.top}>
+      <View style={styles.header}>
         <Text style={styles.label}>Selected Course</Text>
-        <Text style={styles.pill}>TODAY</Text>
+
+        <Text style={styles.pill}>{formatDate(event.startTime)}</Text>
       </View>
 
-      <Text style={styles.title}>{event.title}</Text>
+      {isExamEvent(event) && <Text style={styles.examText}>EXAM</Text>}
 
-      <View style={styles.infoRow}>
-        <Ionicons name="time-outline" size={16} color={colors.muted} />
-        <Text style={styles.info}>
-          {formatTime(event.startTime)} - {formatTime(event.endTime)}
-        </Text>
-      </View>
+      <Text numberOfLines={2} style={styles.title}>
+        {event.course || event.title || "Untitled course"}
+      </Text>
 
-      <View style={styles.infoRow}>
-        <Ionicons name="location-outline" size={16} color={colors.muted} />
-        <Text style={styles.info}>
-          {event.room === "Unknown room" ? "Room not specified" : event.room}
-        </Text>
+      <View style={styles.infoContainer}>
+        <View style={styles.infoRow}>
+          <Ionicons name="time-outline" size={16} color={colors.muted} />
+
+          <Text style={styles.info}>
+            {formatTime(event.startTime)} - {formatTime(event.endTime)}
+          </Text>
+        </View>
+
+        <View style={styles.infoRow}>
+          <Ionicons name="person-outline" size={16} color={colors.muted} />
+
+          <Text numberOfLines={1} style={styles.info}>
+            {event.professor || "Professor not specified"}
+          </Text>
+        </View>
+
+        <View style={styles.infoRow}>
+          <Ionicons name="location-outline" size={16} color={colors.muted} />
+
+          <Text numberOfLines={1} style={styles.info}>
+            {event.room || "Room not specified"}
+          </Text>
+        </View>
       </View>
 
       <View style={styles.actions}>
         <TouchableOpacity style={styles.secondaryButton}>
           <Ionicons name="document-text-outline" size={20} color={colors.text} />
+
           <Text style={styles.secondaryText}>Resources</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.primaryButton}>
           <Ionicons name="navigate-outline" size={20} color="#FFFFFF" />
+
           <Text style={styles.primaryText}>Campus Map</Text>
         </TouchableOpacity>
       </View>
@@ -46,22 +93,26 @@ export default function SelectedCourseCard({ event }: { event: EventItem }) {
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 24,
+    marginTop: 14,
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 18,
+    padding: 16,
   },
-  top: {
+
+  header: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
   },
+
   label: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "900",
     color: colors.text,
   },
+
   pill: {
     backgroundColor: "#E5E7EB",
     color: colors.text,
@@ -72,54 +123,80 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     overflow: "hidden",
   },
-  title: {
+
+  examText: {
+    color: "#EF4444",
     fontSize: 18,
     fontWeight: "900",
-    color: colors.text,
-    marginTop: 18,
+    marginTop: 10,
+    marginBottom: -4,
   },
+
+  title: {
+    marginTop: 12,
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: "900",
+    color: colors.text,
+  },
+
+  infoContainer: {
+    marginTop: 10,
+    gap: 6,
+  },
+
   infoRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginTop: 8,
   },
+
   info: {
+    flex: 1,
     color: colors.muted,
+    fontSize: 14,
+    fontWeight: "600",
   },
+
   actions: {
     flexDirection: "row",
-    gap: 12,
-    marginTop: 18,
+    gap: 10,
+    marginTop: 16,
   },
+
   primaryButton: {
     flex: 1,
+    height: 48,
     backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: 16,
-    alignItems: "center",
+    borderRadius: radius.lg,
     justifyContent: "center",
+    alignItems: "center",
     flexDirection: "row",
     gap: 8,
   },
+
   primaryText: {
     color: "#FFFFFF",
+    fontSize: 14,
     fontWeight: "900",
   },
+
   secondaryButton: {
     flex: 1,
-    backgroundColor: "#F4F4F5",
-    borderRadius: radius.md,
-    paddingVertical: 16,
-    alignItems: "center",
-    justifyContent: "center",
+    height: 48,
+    backgroundColor: "#F5F5F5",
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
+    justifyContent: "center",
+    alignItems: "center",
     flexDirection: "row",
     gap: 8,
   },
+
   secondaryText: {
     color: colors.text,
+    fontSize: 14,
     fontWeight: "900",
   },
 });
