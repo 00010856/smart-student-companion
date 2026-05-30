@@ -20,7 +20,6 @@
       <ProjectReference Include="..\StudentCompanion.Core\StudentCompanion.Core.csproj" />
       <ProjectReference Include="..\StudentCompanion.Infrastructure\StudentCompanion.Infrastructure.csproj" />
       <ProjectReference Include="..\StudentCompanion.Scraper\StudentCompanion.Scraper.csproj" />
-      <ProjectReference Include="..\StudentCompanion.CampusNavigation\StudentCompanion.CampusNavigation.csproj" />
     </ItemGroup>
 
 </Project>

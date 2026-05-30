@@ -1,6 +1,5 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/StudentCompanion.CampusNavigation/StudentCompanion.CampusNavigation.csproj" />
     <Project Path="src/StudentCompanion.Application/StudentCompanion.Application.csproj" />
     <Project Path="src/StudentCompanion.Core/StudentCompanion.Core.csproj" />
     <Project Path="src/StudentCompanion.Infrastructure/StudentCompanion.Infrastructure.csproj" />

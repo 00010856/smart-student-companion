@@ -1,11 +1,6 @@
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using StudentCompanion.CampusNavigation.Data;
-using StudentCompanion.CampusNavigation.Parsing;
-using StudentCompanion.CampusNavigation.Services;
+using StudentCompanion.Application.CampusNavigation;
 
-namespace StudentCompanion.CampusNavigation.Endpoints;
+namespace SmartStudentCompanion.Api.Endpoints;
 
 /// <summary>
 /// Registers the Campus Navigation HTTP endpoints on the API host.

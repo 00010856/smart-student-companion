@@ -1,21 +1,20 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using StudentCompanion.CampusNavigation.Data;
-using StudentCompanion.CampusNavigation.Models;
 
-namespace StudentCompanion.CampusNavigation.Parsing;
+namespace StudentCompanion.Application.CampusNavigation;
 
 /// <summary>
-/// Derives a room's location purely from its code. The standard pattern is a
-/// 2-letter prefix followed by 2-3 digits, where the first digit is the floor
-/// and the rest is the room number — e.g. <c>MF410</c> = Manufacture, building
-/// F, floor 4, room 10. Named amphitheatres (e.g. "Amphi Dupeyroux") are
-/// matched against <see cref="CampusData.AmphiByName"/>.
+///     Derives a room's location purely from its code. The standard pattern is a
+///     2-letter prefix followed by 2-3 digits, where the first digit is the floor
+///     and the rest is the room number — e.g. <c>MF410</c> = Manufacture, building
+///     F, floor 4, room 10. Named amphitheatres (e.g. "Amphi Dupeyroux") are
+///     matched against <see cref="CampusData.AmphiByName" />.
 /// </summary>
 public static partial class RoomCodeParser
 {
-    [GeneratedRegex(@"^(?<prefix>[A-Z]{1,2})(?<digits>\d{2,3})(?<suffix>[A-Z])?$")]
+    [GeneratedRegex(
+        @"^(?<prefix>[A-Z]{1,2})(?<digits>\d{2,3})(?<suffix>[A-Z])?$")]
     private static partial Regex StandardCodeRegex();
 
     public static RoomLocation Parse(string? rawCode)
@@ -24,43 +23,58 @@ public static partial class RoomCodeParser
         var normalized = NormalizeCode(raw);
 
         if (normalized.Length == 0)
+        {
             return Unrecognized(raw, "Empty room code");
+        }
 
         // Amphitheatres are named, not coded (e.g. "Amphi Dupeyroux").
         if (normalized.StartsWith("AMPHI", StringComparison.Ordinal))
+        {
             return ParseAmphi(raw, normalized);
+        }
 
         var match = StandardCodeRegex().Match(normalized);
         if (!match.Success)
-            return Unrecognized(raw, "Code does not match the expected pattern");
+        {
+            return Unrecognized(raw,
+                "Code does not match the expected pattern");
+        }
 
         var prefix = match.Groups["prefix"].Value;
         var digits = match.Groups["digits"].Value;
-        var suffix = match.Groups["suffix"].Success ? match.Groups["suffix"].Value : null;
+        var suffix = match.Groups["suffix"].Success
+            ? match.Groups["suffix"].Value
+            : null;
 
         var (campus, building) = ResolvePrefix(prefix);
         if (campus is null)
+        {
             return Unrecognized(raw, $"Unknown campus prefix '{prefix}'");
+        }
 
         var floor = digits[0] - '0';
         var roomNumber = int.Parse(digits[1..]);
         var note = suffix is null ? null : $"Room suffix '{suffix}' present";
 
         return new RoomLocation(
-            raw, Recognized: true, campus.Name, campus.Code, building, floor, roomNumber, note);
+            raw, true, campus.Name, campus.Code, building, floor, roomNumber,
+            note);
     }
 
-    private static (Campus? Campus, string? Building) ResolvePrefix(string prefix)
+    private static (Campus? Campus, string? Building) ResolvePrefix(
+        string prefix)
     {
         switch (prefix)
         {
             case "AR":
                 return (CampusData.FindByName(CampusData.Arsenal), null);
             case "AF":
-                return (CampusData.FindByName(CampusData.AnciennesFacultes), null);
+                return (CampusData.FindByName(CampusData.AnciennesFacultes),
+                    null);
             case "PC":
                 // Anciennes Facultés, Sciences Po building.
-                return (CampusData.FindByName(CampusData.AnciennesFacultes), "Sciences Po");
+                return (CampusData.FindByName(CampusData.AnciennesFacultes),
+                    "Sciences Po");
             case "R":
                 // Arsenal — Rempart wing on the east side of the site. Shares
                 // codes with the "AMPHI REMPART 1/3" entries (R029 / R031).
@@ -69,7 +83,10 @@ public static partial class RoomCodeParser
 
         // Manufacture: 'M' + building letter (MB, MC, MF, ...).
         if (prefix.Length == 2 && prefix[0] == 'M')
-            return (CampusData.FindByName(CampusData.Manufacture), prefix[1].ToString());
+        {
+            return (CampusData.FindByName(CampusData.Manufacture),
+                prefix[1].ToString());
+        }
 
         return (null, null);
     }
@@ -80,28 +97,28 @@ public static partial class RoomCodeParser
 
         if (name.Length == 0)
         {
-            return new RoomLocation(raw, Recognized: false, "Unknown campus", string.Empty,
-                Building: null, Floor: null, RoomNumber: null, Note: "Amphitheatre name missing");
+            return new RoomLocation(raw, false, "Unknown campus", string.Empty,
+                null, null, null, "Amphitheatre name missing");
         }
 
         if (CampusData.AmphiByName.TryGetValue(name, out var entry))
         {
             var campus = CampusData.FindByName(entry.Campus)!;
-            return new RoomLocation(raw, Recognized: true, campus.Name, campus.Code,
-                Building: entry.Building, Floor: entry.Floor, RoomNumber: null,
-                Note: $"Amphi {entry.DisplayName}");
+            return new RoomLocation(raw, true, campus.Name, campus.Code,
+                entry.Building, entry.Floor, null,
+                $"Amphi {entry.DisplayName}");
         }
 
-        return new RoomLocation(raw, Recognized: false, "Unknown campus", string.Empty,
-            Building: null, Floor: null, RoomNumber: null,
-            Note: $"Amphi {ToTitleCase(name)}: campus unknown");
+        return new RoomLocation(raw, false, "Unknown campus", string.Empty,
+            null, null, null,
+            $"Amphi {ToTitleCase(name)}: campus unknown");
     }
 
     /// <summary>
-    /// Uppercases, strips accents (Héritier → HERITIER), and removes everything
-    /// that is not a letter or digit. This makes user input like
-    /// "Amphi Michel-Despax" or "AMPHI D P.RAYNAUD" match the lookup keys
-    /// "MICHELDESPAX" / "DPRAYNAUD".
+    ///     Uppercases, strips accents (Héritier → HERITIER), and removes everything
+    ///     that is not a letter or digit. This makes user input like
+    ///     "Amphi Michel-Despax" or "AMPHI D P.RAYNAUD" match the lookup keys
+    ///     "MICHELDESPAX" / "DPRAYNAUD".
     /// </summary>
     private static string NormalizeCode(string raw)
     {
@@ -115,16 +132,26 @@ public static partial class RoomCodeParser
         var sb = new StringBuilder(decomposed.Length);
         foreach (var c in decomposed)
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+            if (CharUnicodeInfo.GetUnicodeCategory(c) !=
+                UnicodeCategory.NonSpacingMark)
+            {
                 sb.Append(c);
+            }
         }
+
         return sb.ToString().Normalize(NormalizationForm.FormC);
     }
 
-    private static string ToTitleCase(string value) =>
-        value.Length == 0 ? value : char.ToUpperInvariant(value[0]) + value[1..].ToLowerInvariant();
+    private static string ToTitleCase(string value)
+    {
+        return value.Length == 0
+            ? value
+            : char.ToUpperInvariant(value[0]) + value[1..].ToLowerInvariant();
+    }
 
-    private static RoomLocation Unrecognized(string raw, string note) =>
-        new(raw, Recognized: false, "Unknown campus", string.Empty,
-            Building: null, Floor: null, RoomNumber: null, note);
+    private static RoomLocation Unrecognized(string raw, string note)
+    {
+        return new RoomLocation(raw, false, "Unknown campus", string.Empty,
+            null, null, null, note);
+    }
 }

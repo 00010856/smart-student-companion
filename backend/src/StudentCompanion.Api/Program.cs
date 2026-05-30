@@ -1,4 +1,3 @@
-using StudentCompanion.CampusNavigation.Endpoints;
 using Hangfire;
 using SmartStudentCompanion.Api.Endpoints;
 using StudentCompanion.Application.Extensions;
