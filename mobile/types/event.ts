@@ -1,10 +1,9 @@
 export type EventItem = {
-  id: number;
-  title: string;
+  id?: number;
   course: string;
+  professor: string;
   room: string;
-  location: string;
   startTime: string;
   endTime: string;
-  status: string;
+  color?: string;
 };

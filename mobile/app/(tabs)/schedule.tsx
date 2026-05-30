@@ -20,6 +20,31 @@ import { formatTime, getRoundedDecimal } from "../../utils/time";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const DAY_SHORT = ["MON", "TUE", "WED", "THU", "FRI"];
 
+const START_HOUR = 8;
+const END_HOUR = 18;
+const HOUR_HEIGHT = 42;
+const GRID_BODY_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
+
+const COURSE_COLORS = [
+  { bg: "#DDF3E8", border: "#22C55E" },
+  { bg: "#DBEAFE", border: "#2563EB" },
+  { bg: "#FEF3C7", border: "#F59E0B" },
+  { bg: "#FDE2E2", border: "#EF4444" },
+  { bg: "#EDE9FE", border: "#8B5CF6" },
+  { bg: "#ECFEFF", border: "#06B6D4" },
+  { bg: "#FCE7F3", border: "#EC4899" },
+  { bg: "#F0FDFA", border: "#14B8A6" },
+  { bg: "#FFF7ED", border: "#F97316" },
+  { bg: "#EEF2FF", border: "#6366F1" },
+];
+
+function getTodayName() {
+  const today = new Date().getDay();
+  if (today === 0) return "Monday";
+  if (today === 6) return "Friday";
+  return DAYS[today - 1];
+}
+
 function startOfWeek(date: Date) {
   const d = new Date(date);
   const day = d.getDay();
@@ -54,10 +79,79 @@ function getWeekDays(weekOffset: number) {
   });
 }
 
+function formatMonthTitle(weekDays: ReturnType<typeof getWeekDays>) {
+  return `${weekDays[0].month} ${weekDays[0].year}`;
+}
+
+function getEventDay(event: EventItem) {
+  const date = new Date(event.startTime);
+
+  if (!Number.isNaN(date.getTime())) {
+    const dayIndex = date.getDay();
+    if (dayIndex === 0) return "Sunday";
+    return DAYS[dayIndex - 1] || "";
+  }
+
+  return event.startTime.split(" ")[0];
+}
+
+function getSafeCourseName(event: EventItem) {
+  return event.course || event.title || "Untitled course";
+}
+
+function getSafeRoom(event: EventItem) {
+  return event.room || "Room not specified";
+}
+
+function buildCourseColorMap(events: EventItem[]) {
+  const uniqueCourses = Array.from(
+    new Set(
+      events
+        .map((event) => getSafeCourseName(event).trim())
+        .filter(Boolean)
+    )
+  ).sort();
+
+  const map: Record<string, { bg: string; border: string }> = {};
+
+  uniqueCourses.forEach((course, index) => {
+    map[course] = COURSE_COLORS[index % COURSE_COLORS.length];
+  });
+
+  return map;
+}
+
+function isEventInWeek(event: EventItem, weekOffset: number) {
+  const eventDate = new Date(event.startTime);
+
+  if (Number.isNaN(eventDate.getTime())) return false;
+
+  const currentMonday = startOfWeek(new Date());
+  const weekStart = addDays(currentMonday, weekOffset * 7);
+  const weekEnd = addDays(weekStart, 7);
+
+  return eventDate >= weekStart && eventDate < weekEnd;
+}
+
+function isExamEvent(event: EventItem) {
+  const color = event.color?.toLowerCase() || "";
+  const text = `${getSafeCourseName(event)} ${event.room || ""}`.toLowerCase();
+
+  return (
+    color.includes("red") ||
+    color.includes("#ff0000") ||
+    color.includes("rgb(255, 0, 0)") ||
+    color.includes("rgba(255, 0, 0") ||
+    text.includes("exam") ||
+    text.includes("examen") ||
+    text.includes("partiel")
+  );
+}
+
 export default function ScheduleScreen() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [mode, setMode] = useState<"day" | "week">("day");
-  const [selectedDay, setSelectedDay] = useState("Monday");
+  const [selectedDay, setSelectedDay] = useState(getTodayName());
   const [selectedCourse, setSelectedCourse] = useState<EventItem | null>(null);
   const [weekOffset, setWeekOffset] = useState(0);
 
@@ -68,11 +162,24 @@ export default function ScheduleScreen() {
   }, []);
 
   const weekDays = getWeekDays(weekOffset);
-  const monthTitle = `${weekDays[0].month} ${weekDays[0].year}`;
+  const monthTitle = formatMonthTitle(weekDays);
+
+  const courseColorMap = useMemo(() => {
+    return buildCourseColorMap(events);
+  }, [events]);
+
+  const weekEvents = useMemo(() => {
+    return events
+      .filter((event) => isEventInWeek(event, weekOffset))
+      .sort(
+        (a, b) =>
+          new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
+      );
+  }, [events, weekOffset]);
 
   const dayEvents = useMemo(() => {
-    return events.filter((event) => event.startTime.startsWith(selectedDay));
-  }, [events, selectedDay]);
+    return weekEvents.filter((event) => getEventDay(event) === selectedDay);
+  }, [weekEvents, selectedDay]);
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -118,7 +225,7 @@ export default function ScheduleScreen() {
         <TouchableOpacity
           style={styles.arrowButton}
           onPress={() => {
-            setWeekOffset((p) => p - 1);
+            setWeekOffset((prev) => prev - 1);
             setSelectedCourse(null);
           }}
         >
@@ -135,7 +242,7 @@ export default function ScheduleScreen() {
         <TouchableOpacity
           style={styles.arrowButton}
           onPress={() => {
-            setWeekOffset((p) => p + 1);
+            setWeekOffset((prev) => prev + 1);
             setSelectedCourse(null);
           }}
         >
@@ -188,9 +295,9 @@ export default function ScheduleScreen() {
             {dayEvents.length === 0 ? (
               <EmptyState />
             ) : (
-              dayEvents.map((event) => (
+              dayEvents.map((event, index) => (
                 <TouchableOpacity
-                  key={event.id}
+                  key={`${event.startTime}-${index}`}
                   style={styles.dayCard}
                   onPress={() => setSelectedCourse(event)}
                 >
@@ -209,24 +316,31 @@ export default function ScheduleScreen() {
                   <View
                     style={[
                       styles.dayCourseCard,
-                      selectedCourse?.id === event.id &&
-                        styles.dayCourseCardSelected,
+                      selectedCourse === event && styles.dayCourseCardSelected,
                     ]}
                   >
                     <View style={styles.cardTitleRow}>
-                      <Text style={styles.dayCardTitle}>{event.title}</Text>
+                      <View style={{ flex: 1 }}>
+                        {isExamEvent(event) && (
+                          <Text style={styles.examText}>EXAM</Text>
+                        )}
+
+                        <Text style={styles.dayCardTitle}>
+                          {getSafeCourseName(event)}
+                        </Text>
+                      </View>
 
                       <Text style={styles.badge}>CLASS</Text>
                     </View>
 
                     <View style={styles.infoRow}>
                       <Ionicons
-                        name="calendar-outline"
+                        name="person-outline"
                         size={14}
                         color={colors.muted}
                       />
                       <Text style={styles.cardInfo}>
-                        {event.startTime.split(" ")[0]}
+                        {event.professor || "Professor not specified"}
                       </Text>
                     </View>
 
@@ -236,11 +350,7 @@ export default function ScheduleScreen() {
                         size={14}
                         color={colors.muted}
                       />
-                      <Text style={styles.cardInfo}>
-                        {event.room === "Unknown room"
-                          ? "Room not specified"
-                          : event.room}
-                      </Text>
+                      <Text style={styles.cardInfo}>{getSafeRoom(event)}</Text>
                     </View>
                   </View>
                 </TouchableOpacity>
@@ -281,28 +391,50 @@ export default function ScheduleScreen() {
               <View style={styles.gridColumns}>
                 {DAYS.map((day) => (
                   <View key={day} style={styles.gridColumn}>
-                    {events
-                      .filter((event) => event.startTime.startsWith(day))
-                      .map((event) => {
+                    {weekEvents
+                      .filter((event) => getEventDay(event) === day)
+                      .map((event, index) => {
                         const start = getRoundedDecimal(event.startTime);
                         const end = getRoundedDecimal(event.endTime);
 
-                        const top = Math.max((start - 8) * 37, 0);
-                        const height = Math.max((end - start) * 37, 58);
+                        const top = Math.max(
+                          (start - START_HOUR) * HOUR_HEIGHT,
+                          0
+                        );
+                        const height = Math.max(
+                          (end - start) * HOUR_HEIGHT,
+                          58
+                        );
+
+                        const courseColor =
+                          courseColorMap[getSafeCourseName(event)];
 
                         return (
                           <TouchableOpacity
-                            key={event.id}
+                            key={`${event.startTime}-${index}`}
                             style={[
                               styles.weekEvent,
-                              { top, height },
-                              selectedCourse?.id === event.id &&
+                              {
+                                top,
+                                height,
+                                backgroundColor: courseColor?.bg || "#DDF3E8",
+                                borderLeftColor:
+                                  courseColor?.border || "#22C55E",
+                              },
+                              selectedCourse === event &&
                                 styles.weekEventSelected,
                             ]}
                             onPress={() => setSelectedCourse(event)}
                           >
-                            <Text numberOfLines={2} style={styles.weekEventTitle}>
-                              {event.title}
+                            {isExamEvent(event) && (
+                              <Text style={styles.weekExamText}>! EXAM</Text>
+                            )}
+
+                            <Text
+                              numberOfLines={2}
+                              style={styles.weekEventTitle}
+                            >
+                              {getSafeCourseName(event)}
                             </Text>
 
                             <Text style={styles.weekEventMeta}>
@@ -470,7 +602,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dayCardTitle: {
-    flex: 1,
     fontSize: 18,
     fontWeight: "900",
     color: colors.text,
@@ -485,6 +616,12 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     overflow: "hidden",
     height: 20,
+  },
+  examText: {
+    color: "#EF4444",
+    fontSize: 12,
+    fontWeight: "900",
+    marginBottom: 3,
   },
   infoRow: {
     flexDirection: "row",
@@ -502,7 +639,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 8,
-    minHeight: 505,
+    minHeight: GRID_BODY_HEIGHT + 48,
   },
   gridHeader: {
     flexDirection: "row",
@@ -527,7 +664,7 @@ const styles = StyleSheet.create({
   },
   gridBody: {
     flexDirection: "row",
-    height: 455,
+    height: GRID_BODY_HEIGHT,
   },
   timeLabels: {
     width: 40,
@@ -551,15 +688,19 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 2,
     right: 2,
-    backgroundColor: colors.greenSoft,
     borderLeftWidth: 3,
-    borderLeftColor: colors.green,
     borderRadius: 6,
     padding: 4,
   },
   weekEventSelected: {
     borderColor: colors.primary,
     borderWidth: 2,
+  },
+  weekExamText: {
+    fontSize: 8,
+    fontWeight: "900",
+    color: "#EF4444",
+    marginBottom: 1,
   },
   weekEventTitle: {
     fontSize: 9,

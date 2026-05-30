@@ -12,6 +12,9 @@ import {
 } from "../../services/notificationService";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
+
+import { router } from "expo-router";
+import { logout } from "../../services/auth";
 import { EventItem } from "../../types/event";
 
 const PREF_KEY = "pref_push_notifications";
@@ -104,6 +107,17 @@ export default function SettingsScreen() {
           <Text style={styles.linkText}>About Smart Timetable</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.logoutButton}
+          onPress={async () => {
+            await logout();
+            router.replace("/login");
+          }}
+        >
+          <Text style={styles.logoutText}>Log out</Text>
+        </TouchableOpacity>
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -252,6 +266,17 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.text,
     fontSize: 16,
+    fontWeight: "900",
+  },
+  logoutButton: {
+    backgroundColor: "#FEE2E2",
+    borderRadius: radius.lg,
+    padding: 16,
+    alignItems: "center",
+    marginTop: 16,
+  },
+  logoutText: {
+    color: "#DC2626",
     fontWeight: "900",
   },
 });
