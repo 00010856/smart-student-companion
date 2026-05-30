@@ -1,12 +1,50 @@
 import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import AppHeader from "../../components/AppHeader";
+import {
+  cancelAllReminders,
+  requestNotificationPermissions,
+  scheduleAllReminders,
+} from "../../services/notificationService";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
+import { EventItem } from "../../types/event";
+
+const PREF_KEY = "pref_push_notifications";
 
 export default function SettingsScreen() {
+  const [pushEnabled, setPushEnabled] = useState(true);
+  const [adeSync, setAdeSync] = useState(true);
+  const [offlineCache, setOfflineCache] = useState(true);
+
+  // Load persisted preference on mount
+  useEffect(() => {
+    AsyncStorage.getItem(PREF_KEY).then((val: string | null) => {
+      if (val !== null) setPushEnabled(val === "true");
+    });
+  }, []);
+
+  async function handlePushToggle(value: boolean) {
+    setPushEnabled(value);
+    await AsyncStorage.setItem(PREF_KEY, String(value));
+
+    if (value) {
+      const granted = await requestNotificationPermissions();
+      if (!granted) {
+        setPushEnabled(false);
+        await AsyncStorage.setItem(PREF_KEY, "false");
+        return;
+      }
+      // Re-schedule reminders for any events stored in memory (home.tsx will re-schedule on next load too)
+    } else {
+      await cancelAllReminders();
+    }
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <AppHeader />
@@ -32,22 +70,25 @@ export default function SettingsScreen() {
         <SettingRow
           icon="notifications-outline"
           title="Push notifications"
-          subtitle="Class reminders and room changes"
-          enabled
+          subtitle="Class reminders 15 min before each class"
+          value={pushEnabled}
+          onToggle={handlePushToggle}
         />
 
         <SettingRow
           icon="cloud-offline-outline"
           title="Offline cache"
           subtitle="Keep latest timetable on device"
-          enabled
+          value={offlineCache}
+          onToggle={setOfflineCache}
         />
 
         <SettingRow
           icon="sync-outline"
           title="ADE sync"
           subtitle="Manual synchronization for prototype"
-          enabled
+          value={adeSync}
+          onToggle={setAdeSync}
         />
 
         <Text style={styles.sectionTitle}>Account</Text>
@@ -72,12 +113,14 @@ function SettingRow({
   icon,
   title,
   subtitle,
-  enabled,
+  value,
+  onToggle,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   subtitle: string;
-  enabled: boolean;
+  value: boolean;
+  onToggle: (v: boolean) => void;
 }) {
   return (
     <View style={styles.settingCard}>
@@ -90,9 +133,21 @@ function SettingRow({
         <Text style={styles.settingSubtitle}>{subtitle}</Text>
       </View>
 
-      <Switch value={enabled} />
+      <Switch
+        value={value}
+        onValueChange={onToggle}
+        trackColor={{ true: colors.blue }}
+      />
     </View>
   );
+}
+
+// exported so home.tsx can pass the latest events when rescheduling
+export async function rescheduleIfEnabled(events: EventItem[]) {
+  const val = await AsyncStorage.getItem(PREF_KEY);
+  if (val !== "false") {
+    await scheduleAllReminders(events);
+  }
 }
 
 const styles = StyleSheet.create({
@@ -103,11 +158,6 @@ const styles = StyleSheet.create({
   },
   pageTitle: {
     marginTop: 14,
-  },
-  kicker: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: "800",
   },
   title: {
     color: colors.text,

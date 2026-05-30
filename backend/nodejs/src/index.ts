@@ -83,6 +83,46 @@ app.get("/api/sync", async (req, res) => {
   }
 });
 
+// Notification endpoints
+app.get("/api/notifications", (req, res) => {
+  const notifications = db
+    .prepare(`SELECT * FROM notifications ORDER BY createdAt DESC`)
+    .all();
+  res.json(notifications);
+});
+
+app.patch("/api/notifications/:id/read", (req, res) => {
+  const { id } = req.params;
+  db.prepare(`UPDATE notifications SET read = 1 WHERE id = ?`).run(id);
+  res.json({ success: true });
+});
+
+app.post("/api/notifications/read-all", (req, res) => {
+  db.prepare(`UPDATE notifications SET read = 1`).run();
+  res.json({ success: true });
+});
+
+// called by the adeScraper backend to push change alerts to the app
+app.post("/api/notifications", (req, res) => {
+  const { type, title, message, eventUid } = req.body as {
+    type: string;
+    title: string;
+    message: string;
+    eventUid?: string;
+  };
+  if (!type || !title || !message) {
+    res.status(400).json({ error: "type, title, and message are required" });
+    return;
+  }
+  const result = db
+    .prepare(
+      `INSERT INTO notifications (type, title, message, eventUid, read, createdAt)
+       VALUES (?, ?, ?, ?, 0, ?)`
+    )
+    .run(type, title, message, eventUid ?? null, new Date().toISOString());
+  res.json({ success: true, id: result.lastInsertRowid });
+});
+
 // Cron disabled for now because ADE sometimes returns 0 events
 // and we do not want automatic failed syncs during development.
 
