@@ -26,5 +26,7 @@ app.MapGet("/", () => "Hello World!");
 app.UseHangfireDashboard();
 app.MapTimetableEndpoints();
 
+app.MapCampusNavigationEndpoints();
+
 app.Run();
 
