@@ -1,8 +1,8 @@
 import { EventItem } from "../types/event";
-import { requireCurrentUser } from "./auth";
+import { getCurrentUser, requireCurrentUser } from "./auth";
 import { NotificationItem } from "../types/notification";
 
-export const API_BASE = "http://172.20.10.3:5050";
+export const API_BASE = "http://192.168.1.10:5039";
 
 export async function getEvents(): Promise<EventItem[]> {
   const user = requireCurrentUser();
@@ -46,14 +46,43 @@ export async function syncTimetable(params: {
 
 
 export async function getNotifications(): Promise<NotificationItem[]> {
-  const res = await fetch(`${API_BASE}/api/notifications`);
-  return res.json();
+  const user = getCurrentUser();
+  if (!user) return [];
+  const res = await fetch(`${API_BASE}/api/notification/${user.username}`);
+  if (!res.ok) return [];
+  const data: { id: number; message: string; createdAt: string; isRead: boolean }[] = await res.json();
+  return data.map((n) => ({
+    id: n.id,
+    type: "reminder" as const,
+    title: "Notification",
+    message: n.message,
+    eventUid: null,
+    read: n.isRead ? 1 : 0,
+    createdAt: n.createdAt,
+  }));
 }
 
 export async function markNotificationRead(id: number): Promise<void> {
-  await fetch(`${API_BASE}/api/notifications/${id}/read`, { method: "PATCH" });
+  const user = getCurrentUser();
+  if (!user) return;
+  await fetch(`${API_BASE}/api/notification/${user.username}/${id}`, { method: "PATCH" });
 }
 
 export async function markAllNotificationsRead(): Promise<void> {
-  await fetch(`${API_BASE}/api/notifications/read-all`, { method: "POST" });
+  const user = getCurrentUser();
+  if (!user) return;
+  await fetch(`${API_BASE}/api/notification/${user.username}/read-all`, { method: "POST" });
+}
+
+export async function getWalkTime(from: string, to: string): Promise<number | null> {
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/navigation/route?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data.totalMinutes === "number" ? data.totalMinutes : null;
+  } catch {
+    return null;
+  }
 }

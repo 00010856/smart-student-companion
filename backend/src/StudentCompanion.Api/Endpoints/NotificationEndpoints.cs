@@ -17,13 +17,15 @@ public static class NotificationEndpoints
                 async (string username, ApplicationDbContext dbContext) =>
                 {
                     var notifications =
-                        await dbContext.Notifications.Where(n =>
-                                n.User.UniversityUsername == username)
+                        await dbContext.Notifications
+                            .IgnoreQueryFilters()
+                            .Where(n => n.User.UniversityUsername == username)
                             .Select(n => new GetNotificationResult
                             {
                                 Id = n.Id,
                                 CreatedAt = n.CreatedAt,
                                 Message = n.Message,
+                                IsRead = n.IsRead,
                             })
                             .OrderByDescending(n => n.CreatedAt)
                             .ToArrayAsync();

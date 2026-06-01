@@ -1,10 +1,13 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "@/styles/colors";
+import { NotificationsProvider } from "../../contexts/NotificationsContext";
+import InAppNotificationBanner from "../../components/InAppNotificationBanner";
 
 
 export default function TabsLayout() {
   return (
+    <NotificationsProvider>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -73,5 +76,7 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    <InAppNotificationBanner />
+    </NotificationsProvider>
   );
 }

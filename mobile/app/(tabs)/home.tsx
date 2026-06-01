@@ -11,9 +11,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import AppHeader from "../../components/AppHeader";
-import { useNotifications } from "../../hooks/useNotifications";
+import { useNotificationsContext } from "../../contexts/NotificationsContext";
 import { getEvents, syncTimetable } from "../../services/api";
 import { rescheduleIfEnabled } from "./settings";
+import { scheduleAllTimeToLeaveReminders } from "../../services/notificationService";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { EventItem } from "../../types/event";
@@ -161,7 +162,7 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
-  const { unreadCount } = useNotifications();
+  const { unreadCount } = useNotificationsContext();
 
   async function load() {
     try {
@@ -174,9 +175,10 @@ export default function HomeScreen() {
       );
 
       setEvents(sorted);
+      rescheduleIfEnabled(sorted);
+      scheduleAllTimeToLeaveReminders(sorted);
     } catch {
       setError("Please log in and check backend connection.");
-      rescheduleIfEnabled(data);
     } finally {
       setLoading(false);
     }
@@ -258,7 +260,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <AppHeader unreadCount={unreadCount} />
+      <AppHeader />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
