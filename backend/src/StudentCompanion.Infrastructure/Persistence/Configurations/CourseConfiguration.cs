@@ -13,6 +13,7 @@ public class CourseConfiguration : IEntityTypeConfiguration<Course>
             .WithMany(x => x.Courses)
             .UsingEntity(j => j.ToTable("CourseProfessors"));
         
-        builder.Property(x => x.Name).HasMaxLength(50);
+        // Course name needs to be longer because of long workshops name
+        builder.Property(x => x.Name).HasMaxLength(150);
     }
 }
