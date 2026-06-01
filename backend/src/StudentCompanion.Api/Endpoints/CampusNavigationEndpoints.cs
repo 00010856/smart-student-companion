@@ -4,12 +4,14 @@ namespace SmartStudentCompanion.Api.Endpoints;
 
 /// <summary>
 /// Registers the Campus Navigation HTTP endpoints on the API host.
-/// </summary>
+/// </summary>  
 public static class CampusNavigationEndpoints
 {
-    public static IEndpointRouteBuilder MapCampusNavigationEndpoints(this IEndpointRouteBuilder app)
+    public static IEndpointRouteBuilder MapCampusNavigationEndpoints(
+        this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api").WithTags("Campus Navigation");
+        var group = app.MapGroup("/api")
+            .WithTags("Campus Navigation Endpoints");
 
         group.MapGet("/campuses", () => Results.Ok(CampusData.Campuses))
             .WithName("GetCampuses")
@@ -18,10 +20,13 @@ public static class CampusNavigationEndpoints
         group.MapGet("/rooms/{code}", (string code) =>
             {
                 var location = RoomCodeParser.Parse(code);
-                return location.Recognized ? Results.Ok(location) : Results.NotFound(location);
+                return location.Recognized
+                    ? Results.Ok(location)
+                    : Results.NotFound(location);
             })
             .WithName("GetRoomLocation")
-            .WithSummary("Resolve a room code (e.g. MF410) to its campus/building/floor/room.");
+            .WithSummary(
+                "Resolve a room code (e.g. MF410) to its campus/building/floor/room.");
 
         group.MapGet("/navigation/route", (string from, string to) =>
             {
@@ -33,7 +38,8 @@ public static class CampusNavigationEndpoints
                     : Results.Ok(estimate);
             })
             .WithName("GetRoute")
-            .WithSummary("Estimate walking time between two room codes (e.g. from=MF410&to=AR152).");
+            .WithSummary(
+                "Estimate walking time between two room codes (e.g. from=MF410&to=AR152).");
 
         return app;
     }
