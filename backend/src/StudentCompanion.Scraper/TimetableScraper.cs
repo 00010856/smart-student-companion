@@ -32,16 +32,19 @@ public class TimetableScraper : ITimetableScraper
             .FillAsync(request.Username);
         await page.GetByRole(AriaRole.Textbox, new() { Name = "Password" })
             .FillAsync(request.Password);
+        
+        await page.GetByRole(AriaRole.Button, new() { Name = " Connect" })
+            .ClickAsync();
 
-        await page.RunAndWaitForRequestFinishedAsync(async () =>
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        var errorMessage = page.Locator(
+            ".message.message-negative.alert.alert-danger");
+
+        if (await errorMessage.IsVisibleAsync())
         {
-            await page.GetByRole(AriaRole.Button, new() { Name = " Connect" })
-                .ClickAsync();
-
-            // favicon loads last, that means we are now fully logged in, so wait for it
-            await page.WaitForRequestAsync("**/*favicon.png");
-        });
-
+            throw new InvalidOperationException(
+                await errorMessage.InnerTextAsync());
+        }
 
         await page.GetByRole(
                 AriaRole.Button,
@@ -56,15 +59,20 @@ public class TimetableScraper : ITimetableScraper
         });
 
         var startWeek = ISOWeek.GetWeekOfYear(request.FromDate);
-        var endWeek = ISOWeek.GetWeekOfYear(request.ToDate);
+        var endWeek = ISOWeek.GetWeekOfYear(request.ToDate) + 1; // increase one to get the last week
         var result = new List<ScrapedEvent>();
 
         await timetablePage.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         for (var week = startWeek;
-             week <= endWeek;
+             week != endWeek;
              week++)
         {
+            if (week > ISOWeek.GetWeeksInYear(request.FromDate.Year))
+            {
+                week = 1; // start parsing from the new year
+            }
+
             var button =
                 timetablePage.GetByRole(
                     AriaRole.Button,

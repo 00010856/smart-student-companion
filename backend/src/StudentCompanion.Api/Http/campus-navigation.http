@@ -1,8 +1,5 @@
 @base_address = http://localhost:5039
 
-GET {{base_address}}/
-Accept: application/json
-
 ### List all campuses (with coordinates)
 GET {{base_address}}/api/campuses
 Accept: application/json

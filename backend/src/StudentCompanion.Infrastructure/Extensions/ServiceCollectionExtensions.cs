@@ -31,6 +31,12 @@ public static class ServiceCollectionExtensions
         {
             config.UsePostgreSqlStorage(options =>
                 options.UseNpgsqlConnection(postgresConnectionString));
+            
+            GlobalJobFilters.Filters.Add(
+                new AutomaticRetryAttribute
+                {
+                    Attempts = 3
+                });
         });
 
         services.AddHangfireServer();
