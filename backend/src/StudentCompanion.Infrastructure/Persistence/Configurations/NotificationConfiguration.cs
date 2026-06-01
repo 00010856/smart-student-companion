@@ -13,5 +13,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder
             .Property(x => x.CreatedAt)
             .HasColumnType("timestamp without time zone");
+
+        builder.HasQueryFilter(x => !x.IsRead);
     }
 }
