@@ -7,6 +7,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import AppHeader from "../../components/AppHeader";
 import {
   cancelAllReminders,
+  getReminderMinutes,
+  REMINDER_OPTIONS,
+  REMINDER_TIMING_KEY,
   requestNotificationPermissions,
   scheduleAllReminders,
 } from "../../services/notificationService";
@@ -23,13 +26,21 @@ export default function SettingsScreen() {
   const [pushEnabled, setPushEnabled] = useState(true);
   const [adeSync, setAdeSync] = useState(true);
   const [offlineCache, setOfflineCache] = useState(true);
+  const [reminderMinutes, setReminderMinutes] = useState(15);
 
-  // Load persisted preference on mount
+  // Load persisted preferences on mount
   useEffect(() => {
     AsyncStorage.getItem(PREF_KEY).then((val: string | null) => {
       if (val !== null) setPushEnabled(val === "true");
     });
+    getReminderMinutes().then(setReminderMinutes);
   }, []);
+
+  async function handleTimingChange(minutes: number) {
+    setReminderMinutes(minutes);
+    await AsyncStorage.setItem(REMINDER_TIMING_KEY, String(minutes));
+    // Reminders will be rescheduled with new timing next time home screen loads events
+  }
 
   async function handlePushToggle(value: boolean) {
     setPushEnabled(value);
@@ -73,10 +84,17 @@ export default function SettingsScreen() {
         <SettingRow
           icon="notifications-outline"
           title="Push notifications"
-          subtitle="Class reminders 15 min before each class"
+          subtitle="Get reminded before each class"
           value={pushEnabled}
           onToggle={handlePushToggle}
         />
+
+        {pushEnabled && (
+          <ReminderTimingRow
+            selected={reminderMinutes}
+            onSelect={handleTimingChange}
+          />
+        )}
 
         <SettingRow
           icon="cloud-offline-outline"
@@ -152,6 +170,47 @@ function SettingRow({
         onValueChange={onToggle}
         trackColor={{ true: colors.blue }}
       />
+    </View>
+  );
+}
+
+function ReminderTimingRow({
+  selected,
+  onSelect,
+}: {
+  selected: number;
+  onSelect: (minutes: number) => void;
+}) {
+  return (
+    <View style={styles.timingCard}>
+      <View style={styles.settingIcon}>
+        <Ionicons name="alarm-outline" size={22} color={colors.blue} />
+      </View>
+
+      <View style={{ flex: 1 }}>
+        <Text style={styles.settingTitle}>Remind me before class</Text>
+        <View style={styles.timingOptions}>
+          {REMINDER_OPTIONS.map((mins) => (
+            <TouchableOpacity
+              key={mins}
+              style={[
+                styles.timingChip,
+                selected === mins && styles.timingChipActive,
+              ]}
+              onPress={() => onSelect(mins)}
+            >
+              <Text
+                style={[
+                  styles.timingChipText,
+                  selected === mins && styles.timingChipTextActive,
+                ]}
+              >
+                {mins} min
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
     </View>
   );
 }
@@ -278,5 +337,42 @@ const styles = StyleSheet.create({
   logoutText: {
     color: "#DC2626",
     fontWeight: "900",
+  },
+  timingCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#EEF2F7",
+  },
+  timingOptions: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 10,
+    flexWrap: "wrap",
+  },
+  timingChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: radius.full,
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  timingChipActive: {
+    backgroundColor: colors.blue,
+    borderColor: colors.blue,
+  },
+  timingChipText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.muted,
+  },
+  timingChipTextActive: {
+    color: "#FFFFFF",
   },
 });
