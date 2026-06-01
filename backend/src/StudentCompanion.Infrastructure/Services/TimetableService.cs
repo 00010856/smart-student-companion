@@ -23,7 +23,17 @@ public class TimetableService : ITimetableService
 
     public async Task SyncAsync(GetTimetableRequest request)
     {
-        var scrapedEvents = await _scraper.ScrapeUserTimetable(request);
+        List<ScrapedEvent> scrapedEvents;
+        try
+        {
+            scrapedEvents = await _scraper.ScrapeUserTimetable(request);
+        }
+        catch  (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+            // save to the Notifications (in the upcoming PR), and return 
+            return;
+        }
 
         var courses = await _context.Courses
             .ToDictionaryAsync(x => x.Name.ToLowerInvariant());

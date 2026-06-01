@@ -1,0 +1,12 @@
+@base_address = http://localhost:5039
+
+### Start parsing the timetable
+POST {{base_address}}/api/timetable/scrape
+Content-Type: application/json
+
+{
+  "username": "",
+  "password": "",
+  "fromDate": "2025-11-01T07:51:39.354Z",
+  "toDate": "2026-02-01T07:51:39.354Z"
+}
