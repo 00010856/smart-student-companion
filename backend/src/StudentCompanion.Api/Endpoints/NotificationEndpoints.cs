@@ -1,9 +1,9 @@
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using StudentCompanion.Infrastructure.Persistence;
 
 namespace SmartStudentCompanion.Api.Endpoints;
 
+// NOTE: Global filter is already applied to only filter the unread notifications by default.
 public static class NotificationEndpoints
 {
     public static IEndpointRouteBuilder MapNotificationEndpoints(
@@ -39,10 +39,12 @@ public static class NotificationEndpoints
                 if (user is null)
                     return Results.NotFound();
 
-                await dbContext.Notifications.ExecuteUpdateAsync(builder =>
-                {
-                    builder.SetProperty(x => x.IsRead, true);
-                });
+                await dbContext.Notifications
+                    .Where(n => n.UserId == user.Id)
+                    .ExecuteUpdateAsync(builder =>
+                    {
+                        builder.SetProperty(x => x.IsRead, true);
+                    });
 
                 return Results.NoContent();
             });
@@ -60,7 +62,8 @@ public static class NotificationEndpoints
 
                 var notification =
                     await dbContext.Notifications.FindAsync(notificationId);
-                if (notification is null)
+
+                if (notification is null || notification.UserId != user.Id)
                     return Results.NotFound();
 
                 notification.IsRead = true;

@@ -9,4 +9,4 @@ PATCH {{base_address}}/{{username}}/2
 
 
 ### Read all notifications
-POST {{base_address}}/{{username}}/read-All
+POST {{base_address}}/{{username}}/read-all
