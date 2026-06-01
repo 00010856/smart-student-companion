@@ -1,0 +1,12 @@
+@base_address = http://localhost:5039/api/notification
+@username = <university_username>
+
+### Get All unread notifications
+GET {{base_address}}/{{username}}
+
+### Read a notification
+PATCH {{base_address}}/{{username}}/2
+
+
+### Read all notifications
+POST {{base_address}}/{{username}}/read-all

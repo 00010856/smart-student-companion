@@ -30,9 +30,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapGet("/", () => "Hello World!");
+app.MapGet("/", () => "Hello MIAGE 2IS!");
+
 app.UseHangfireDashboard();
 app.MapTimetableEndpoints();
+app.MapNotificationEndpoints();
 
 app.MapCampusNavigationEndpoints();
 
