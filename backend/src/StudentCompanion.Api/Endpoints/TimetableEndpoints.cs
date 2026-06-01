@@ -54,7 +54,7 @@ public static class TimetableEndpoints
                         Course = e.Course.Name,
                         Professor = e.Professor != null
                             ? e.Professor.FullName
-                            : "unknown", // lambda compile error
+                            : "unknown",
                         e.Room,
                         e.StartTime,
                         e.EndTime,

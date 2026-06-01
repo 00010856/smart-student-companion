@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using StudentCompanion.Application.Exceptions;
 using StudentCompanion.Application.Timetable;
 using StudentCompanion.Core.Entities;
 using StudentCompanion.Infrastructure.Persistence;
@@ -13,12 +15,14 @@ public class TimetableService : ITimetableService
 {
     private readonly ApplicationDbContext _context;
     private readonly ITimetableScraper _scraper;
+    private readonly ILogger<TimetableService> _logger;
 
     public TimetableService(ApplicationDbContext context,
-        ITimetableScraper scraper)
+        ITimetableScraper scraper, ILogger<TimetableService> logger)
     {
         _context = context;
         _scraper = scraper;
+        _logger = logger;
     }
 
     public async Task SyncAsync(GetTimetableRequest request)
@@ -28,10 +32,16 @@ public class TimetableService : ITimetableService
         {
             scrapedEvents = await _scraper.ScrapeUserTimetable(request);
         }
-        catch  (Exception ex)
+        catch (InvalidCredentialsException ex)
         {
-            Console.WriteLine(ex.Message);
-            // save to the Notifications (in the upcoming PR), and return 
+            await InsertFailedNotification(request.Username, ex.Message);
+            return;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, ex.Message);
+            await InsertFailedNotification(request.Username,
+                "Something went wrong, please try again later");
             return;
         }
 
@@ -45,17 +55,7 @@ public class TimetableService : ITimetableService
             .Select(x => x.SyncHash)
             .ToHashSetAsync();
 
-        var user =
-            await _context.Users
-                .FirstOrDefaultAsync(x =>
-                    x.UniversityUsername ==
-                    request.Username);
-
-        if (user is null)
-        {
-            user = await CreateUser(request.Username);
-        }
-
+        var user = await GetOrCreateUserAsync(request.Username);
 
         foreach (var scrapedEvent in scrapedEvents)
         {
@@ -114,8 +114,39 @@ public class TimetableService : ITimetableService
             _context.Events.Add(entity);
         }
 
+        var notification = new Notification
+        {
+            CreatedAt = DateTime.Now,
+            UserId = user.Id,
+            Message =
+                $"Successfully read your timetable from week {ISOWeek.GetWeekOfYear(request.FromDate)} " +
+                $"to week {ISOWeek.GetWeekOfYear(request.ToDate)}"
+        };
+        _context.Notifications.Add(notification);
         var inserted = await _context.SaveChangesAsync();
-        Console.WriteLine($"{inserted} rows affected.");
+        _logger.LogInformation("{Inserted} rows affected.", inserted);
+    }
+
+    private async Task InsertFailedNotification(string username, string message)
+    {
+        var userId = (await GetOrCreateUserAsync(username)).Id;
+
+        var notification = new Notification()
+        {
+            CreatedAt = DateTime.Now,
+            Message = message,
+            UserId = userId,
+        };
+        await _context.Notifications.AddAsync(notification);
+        await _context.SaveChangesAsync();
+    }
+
+    private async Task<User> GetOrCreateUserAsync(string username)
+    {
+        return await _context.Users
+            .FirstOrDefaultAsync(x =>
+                x.UniversityUsername ==
+                username) ?? await CreateUser(username);
     }
 
     private async Task<User> CreateUser(string universityUsername)

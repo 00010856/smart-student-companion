@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
+using StudentCompanion.Application.Exceptions;
 using StudentCompanion.Application.Timetable;
 
 namespace StudentCompanion.Scraper;
@@ -32,7 +33,7 @@ public class TimetableScraper : ITimetableScraper
             .FillAsync(request.Username);
         await page.GetByRole(AriaRole.Textbox, new() { Name = "Password" })
             .FillAsync(request.Password);
-        
+
         await page.GetByRole(AriaRole.Button, new() { Name = " Connect" })
             .ClickAsync();
 
@@ -42,7 +43,7 @@ public class TimetableScraper : ITimetableScraper
 
         if (await errorMessage.IsVisibleAsync())
         {
-            throw new InvalidOperationException(
+            throw new InvalidCredentialsException(
                 await errorMessage.InnerTextAsync());
         }
 
@@ -59,7 +60,9 @@ public class TimetableScraper : ITimetableScraper
         });
 
         var startWeek = ISOWeek.GetWeekOfYear(request.FromDate);
-        var endWeek = ISOWeek.GetWeekOfYear(request.ToDate) + 1; // increase one to get the last week
+        var endWeek =
+            ISOWeek.GetWeekOfYear(request.ToDate) +
+            1; // increase one to get the last week
         var result = new List<ScrapedEvent>();
 
         await timetablePage.WaitForLoadStateAsync(LoadState.NetworkIdle);
