@@ -1,7 +1,16 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { EventItem } from "../types/event";
 
-const REMINDER_MINUTES = 15;
+export const REMINDER_TIMING_KEY = "pref_reminder_minutes";
+export const REMINDER_OPTIONS = [5, 10, 15, 30];
+const DEFAULT_REMINDER_MINUTES = 15;
+
+export async function getReminderMinutes(): Promise<number> {
+  const val = await AsyncStorage.getItem(REMINDER_TIMING_KEY);
+  const parsed = parseInt(val ?? "", 10);
+  return REMINDER_OPTIONS.includes(parsed) ? parsed : DEFAULT_REMINDER_MINUTES;
+}
 
 // Maps weekday names to JS day numbers (0 = Sunday)
 const DAY_INDEX: Record<string, number> = {
@@ -56,21 +65,21 @@ export async function requestNotificationPermissions(): Promise<boolean> {
 }
 
 // Schedule local push notifications to remind about upcoming classes
-export async function scheduleClassReminder(event: EventItem): Promise<string | null> {
+export async function scheduleClassReminder(
+  event: EventItem,
+  minutes?: number
+): Promise<string | null> {
+  const reminderMinutes = minutes ?? (await getReminderMinutes());
   const startDate = parseStartTime(event.startTime);
   if (!startDate) return null;
 
-  // Cancels and reschedules: every time the timetable syncs, old reminders are cleared and new ones are scheduled to avoid duplicates
-  const triggerDate = new Date(startDate.getTime() - REMINDER_MINUTES * 60 * 1000);
+  const triggerDate = new Date(startDate.getTime() - reminderMinutes * 60 * 1000);
   if (triggerDate <= new Date()) return null;
-
-  const location =
-    event.room || (event.location !== "Unknown campus" ? event.location : "");
 
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: `Class in ${REMINDER_MINUTES} minutes`,
-      body: location ? `${event.title} · ${location}` : event.title,
+      title: `Class in ${reminderMinutes} minutes`,
+      body: event.room ? `${event.course} · ${event.room}` : event.course,
       data: { eventId: event.id },
     },
     trigger: {
@@ -80,10 +89,14 @@ export async function scheduleClassReminder(event: EventItem): Promise<string | 
   });
 }
 
-export async function scheduleAllReminders(events: EventItem[]): Promise<void> {
+export async function scheduleAllReminders(
+  events: EventItem[],
+  minutes?: number
+): Promise<void> {
+  const reminderMinutes = minutes ?? (await getReminderMinutes());
   await Notifications.cancelAllScheduledNotificationsAsync();
   for (const event of events) {
-    await scheduleClassReminder(event);
+    await scheduleClassReminder(event, reminderMinutes);
   }
 }
 
