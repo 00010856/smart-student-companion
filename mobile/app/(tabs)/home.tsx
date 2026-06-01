@@ -18,7 +18,9 @@ import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { EventItem } from "../../types/event";
 import { formatTime } from "../../utils/time";
-
+import DashboardAlertCard, {
+  DashboardAlert,
+} from "../../components/DashboardAlertCard";
 import { router } from "expo-router";
 
 function getCourseName(event?: EventItem) {
@@ -89,6 +91,69 @@ function isExamEvent(event: EventItem) {
     text.includes("examen") ||
     text.includes("partiel")
   );
+}
+
+function getDashboardAlert(params: {
+  currentClass?: EventItem;
+  nextUp?: EventItem;
+  upcomingExam?: EventItem;
+  unreadCount: number;
+}): DashboardAlert | null {
+  const { currentClass, nextUp, upcomingExam, unreadCount } = params;
+  const now = new Date();
+
+  if (upcomingExam) {
+    const examDate = new Date(upcomingExam.startTime);
+    const diffHours = (examDate.getTime() - now.getTime()) / 36e5;
+
+    if (diffHours <= 48) {
+      return {
+        icon: "document-text-outline",
+        title: "Upcoming exam",
+        message: `${getCourseName(upcomingExam)} · ${formatTime(
+          upcomingExam.startTime
+        )} · ${getRoom(upcomingExam)}`,
+        color: "#EF4444",
+      };
+    }
+  }
+
+  if (nextUp) {
+    const start = new Date(nextUp.startTime);
+    const diffMinutes = Math.round((start.getTime() - now.getTime()) / 60000);
+
+    if (diffMinutes > 0 && diffMinutes <= 30) {
+      return {
+        icon: "walk-outline",
+        title: "Time to head out!",
+        message: `${getCourseName(nextUp)} starts in ${diffMinutes} min · ${getRoom(
+          nextUp
+        )}`,
+        color: colors.blue,
+      };
+    }
+  }
+
+  if (currentClass) {
+    return {
+      icon: "radio-outline",
+      title: "Class in progress",
+      message: `${getCourseName(currentClass)} · ${getRoom(currentClass)}`,
+      color: colors.blue,
+    };
+  }
+
+  if (unreadCount > 0) {
+    return {
+      icon: "notifications-outline",
+      title: "New timetable updates",
+      message: `You have ${unreadCount} unread notification${unreadCount > 1 ? "s" : ""
+        }.`,
+      color: colors.blue,
+    };
+  }
+
+  return null;
 }
 
 export default function HomeScreen() {
@@ -184,6 +249,13 @@ export default function HomeScreen() {
     );
   }
 
+  const dashboardAlert = getDashboardAlert({
+    currentClass,
+    nextUp,
+    upcomingExam,
+    unreadCount,
+  });
+
   return (
     <SafeAreaView style={styles.screen}>
       <AppHeader unreadCount={unreadCount} />
@@ -191,18 +263,7 @@ export default function HomeScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <View style={styles.headOutCard}>
-          <View style={styles.headOutIcon}>
-            <Ionicons name="walk-outline" size={22} color={colors.blue} />
-          </View>
-
-          <View style={{ flex: 1 }}>
-            <Text style={styles.headOutTitle}>Time to head out!</Text>
-            <Text style={styles.headOutText}>
-              Check your next class location before leaving.
-            </Text>
-          </View>
-        </View>
+        {dashboardAlert && <DashboardAlertCard alert={dashboardAlert} />}
 
         <Text style={styles.sectionLabel}>CURRENT CLASS</Text>
 
@@ -369,39 +430,6 @@ const styles = StyleSheet.create({
     color: colors.red,
     fontWeight: "800",
     marginTop: 10,
-  },
-
-  headOutCard: {
-    backgroundColor: "#DDE8FF",
-    borderRadius: radius.lg,
-    padding: 16,
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 14,
-    borderWidth: 1,
-    borderColor: "#C7D8FF",
-  },
-
-  headOutIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
-    backgroundColor: "#EEF4FF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  headOutTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "900",
-  },
-
-  headOutText: {
-    color: "#1D4ED8",
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 4,
   },
 
   sectionLabel: {
