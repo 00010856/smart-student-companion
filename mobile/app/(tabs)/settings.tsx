@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import AppHeader from "../../components/AppHeader";
@@ -12,6 +12,12 @@ import {
   REMINDER_TIMING_KEY,
   requestNotificationPermissions,
   scheduleAllReminders,
+} from "../../services/notificationService";
+import {
+  TIME_TO_LEAVE_KEY,
+  HOME_ROOM_KEY,
+  getHomeRoom,
+  scheduleAllTimeToLeaveReminders,
 } from "../../services/notificationService";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
@@ -27,6 +33,8 @@ export default function SettingsScreen() {
   const [adeSync, setAdeSync] = useState(true);
   const [offlineCache, setOfflineCache] = useState(true);
   const [reminderMinutes, setReminderMinutes] = useState(15);
+  const [timeToLeaveEnabled, setTimeToLeaveEnabled] = useState(true);
+  const [homeRoom, setHomeRoom] = useState("");
 
   // Load persisted preferences on mount
   useEffect(() => {
@@ -34,6 +42,10 @@ export default function SettingsScreen() {
       if (val !== null) setPushEnabled(val === "true");
     });
     getReminderMinutes().then(setReminderMinutes);
+    AsyncStorage.getItem(TIME_TO_LEAVE_KEY).then((val) => {
+      if (val !== null) setTimeToLeaveEnabled(val !== "false");
+    });
+    getHomeRoom().then(setHomeRoom);
   }, []);
 
   async function handleTimingChange(minutes: number) {
@@ -57,6 +69,16 @@ export default function SettingsScreen() {
     } else {
       await cancelAllReminders();
     }
+  }
+
+  async function handleTimeToLeaveToggle(value: boolean) {
+    setTimeToLeaveEnabled(value);
+    await AsyncStorage.setItem(TIME_TO_LEAVE_KEY, String(value));
+  }
+
+  async function handleHomeRoomChange(value: string) {
+    setHomeRoom(value);
+    await AsyncStorage.setItem(HOME_ROOM_KEY, value.trim().toUpperCase());
   }
 
   return (
@@ -94,6 +116,36 @@ export default function SettingsScreen() {
             selected={reminderMinutes}
             onSelect={handleTimingChange}
           />
+        )}
+
+        <SettingRow
+          icon="walk-outline"
+          title="Time to leave"
+          subtitle="Notify when it's time to head to your next class"
+          value={timeToLeaveEnabled}
+          onToggle={handleTimeToLeaveToggle}
+        />
+
+        {timeToLeaveEnabled && (
+          <View style={styles.settingCard}>
+            <View style={styles.settingIcon}>
+              <Ionicons name="home-outline" size={22} color={colors.blue} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.settingTitle}>Starting location</Text>
+              <Text style={styles.settingSubtitle}>
+                Room code you depart from (e.g. MF211, AR354)
+              </Text>
+              <TextInput
+                value={homeRoom}
+                onChangeText={handleHomeRoomChange}
+                placeholder="e.g. MF211"
+                autoCapitalize="characters"
+                placeholderTextColor={colors.muted}
+                style={styles.roomInput}
+              />
+            </View>
+          </View>
         )}
 
         <SettingRow
@@ -220,6 +272,7 @@ export async function rescheduleIfEnabled(events: EventItem[]) {
   const val = await AsyncStorage.getItem(PREF_KEY);
   if (val !== "false") {
     await scheduleAllReminders(events);
+    scheduleAllTimeToLeaveReminders(events);
   }
 }
 
@@ -374,5 +427,15 @@ const styles = StyleSheet.create({
   },
   timingChipTextActive: {
     color: "#FFFFFF",
+  },
+  roomInput: {
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 14,
+    color: "#0F172A",
   },
 });

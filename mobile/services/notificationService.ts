@@ -1,10 +1,18 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { EventItem } from "../types/event";
+import { getWalkTime } from "./api";
 
 export const REMINDER_TIMING_KEY = "pref_reminder_minutes";
 export const REMINDER_OPTIONS = [5, 10, 15, 30];
 const DEFAULT_REMINDER_MINUTES = 15;
+
+export const TIME_TO_LEAVE_KEY = "pref_time_to_leave_enabled";
+export const HOME_ROOM_KEY = "pref_home_room";
+
+export async function getHomeRoom(): Promise<string> {
+  return (await AsyncStorage.getItem(HOME_ROOM_KEY)) ?? "";
+}
 
 export async function getReminderMinutes(): Promise<number> {
   const val = await AsyncStorage.getItem(REMINDER_TIMING_KEY);
@@ -102,4 +110,54 @@ export async function scheduleAllReminders(
 
 export async function cancelAllReminders(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
+}
+
+export async function scheduleTimeToLeaveReminder(
+  event: EventItem,
+  walkMinutes: number
+): Promise<string | null> {
+  const startDate = new Date(event.startTime);
+  if (isNaN(startDate.getTime())) return null;
+
+  const leaveDate = new Date(startDate.getTime() - walkMinutes * 60 * 1000);
+  if (leaveDate <= new Date()) return null;
+
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: "Time to leave!",
+      body: `Walk ${walkMinutes} min to ${event.room || "your class"} for ${event.course}`,
+      data: { eventId: event.id },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: leaveDate,
+    },
+  });
+}
+
+export async function scheduleAllTimeToLeaveReminders(
+  events: EventItem[]
+): Promise<void> {
+  const enabled = await AsyncStorage.getItem(TIME_TO_LEAVE_KEY);
+  if (enabled === "false") return;
+
+  const homeRoom = await getHomeRoom();
+  const now = new Date();
+
+  const sorted = [...events]
+    .filter((e) => new Date(e.startTime) > now)
+    .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+
+  for (let i = 0; i < sorted.length; i++) {
+    const event = sorted[i];
+    if (!event.room) continue;
+
+    const fromRoom = i === 0 ? homeRoom : (sorted[i - 1].room ?? homeRoom);
+    if (!fromRoom) continue;
+
+    const walkMinutes = await getWalkTime(fromRoom, event.room);
+    if (walkMinutes === null || walkMinutes <= 0) continue;
+
+    await scheduleTimeToLeaveReminder(event, walkMinutes);
+  }
 }

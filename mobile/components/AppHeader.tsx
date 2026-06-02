@@ -1,15 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useNotificationsContext } from "../contexts/NotificationsContext";
 import { colors } from "../styles/colors";
 import { radius } from "../styles/radius";
 
-type Props = {
-  unreadCount?: number;
-};
-
-export default function AppHeader({ unreadCount = 0 }: Props) {
+export default function AppHeader() {
   const router = useRouter();
+  const { unreadCount } = useNotificationsContext();
 
   return (
     <View style={styles.header}>
