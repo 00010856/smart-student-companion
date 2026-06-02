@@ -1,8 +1,10 @@
 import { EventItem } from "../types/event";
 import { getCurrentUser, requireCurrentUser } from "./auth";
 import { NotificationItem } from "../types/notification";
+import { RoomLocation, WalkEstimate } from "../types/campus";
 
-export const API_BASE = "http://192.168.1.10:5039";
+
+export const API_BASE = "http://localhost:5039";
 
 export async function getEvents(): Promise<EventItem[]> {
   const user = requireCurrentUser();
@@ -85,4 +87,24 @@ export async function getWalkTime(from: string, to: string): Promise<number | nu
   } catch {
     return null;
   }
+}
+
+export async function resolveRoom(code: string): Promise<RoomLocation> {
+  const res = await fetch(`${API_BASE}/api/rooms/${encodeURIComponent(code)}`);
+  const data = await res.json();
+  return data;
+}
+
+export async function getRouteEstimate(
+  from: string,
+  to: string
+): Promise<WalkEstimate> {
+  const res = await fetch(
+    `${API_BASE}/api/navigation/route?from=${encodeURIComponent(
+      from
+    )}&to=${encodeURIComponent(to)}`
+  );
+
+  const data = await res.json();
+  return data;
 }
