@@ -1,8 +1,15 @@
+export type Campus = {
+  name: string;
+  code: string;
+  latitude: number;
+  longitude: number;
+};
+
 export type RoomLocation = {
   rawCode: string;
   recognized: boolean;
   campusName: string;
-  campusCode: string;
+  campusCode: "M" | "AR" | "AF" | string;
   building: string | null;
   floor: number | null;
   roomNumber: number | null;
