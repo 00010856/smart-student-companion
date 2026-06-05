@@ -14,7 +14,7 @@ import AppHeader from "../../components/AppHeader";
 import { useNotificationsContext } from "../../contexts/NotificationsContext";
 import { getEvents, syncTimetable } from "../../services/api";
 import { rescheduleIfEnabled } from "./settings";
-import { scheduleAllTimeToLeaveReminders } from "../../services/notificationService";
+import { scheduleAllTimeToLeaveReminders, scheduleAllExamReminders } from "../../services/notificationService";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { EventItem } from "../../types/event";
@@ -177,6 +177,7 @@ export default function HomeScreen() {
       setEvents(sorted);
       rescheduleIfEnabled(sorted);
       scheduleAllTimeToLeaveReminders(sorted);
+      scheduleAllExamReminders(sorted);
     } catch {
       setError("Please log in and check backend connection.");
     } finally {

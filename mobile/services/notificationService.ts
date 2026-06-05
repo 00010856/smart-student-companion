@@ -10,6 +10,17 @@ const DEFAULT_REMINDER_MINUTES = 15;
 export const TIME_TO_LEAVE_KEY = "pref_time_to_leave_enabled";
 export const HOME_ROOM_KEY = "pref_home_room";
 
+export const EXAM_REMINDER_KEY = "pref_exam_reminder_enabled";
+export const EXAM_REMINDER_TIMING_KEY = "pref_exam_reminder_days";
+export const EXAM_REMINDER_OPTIONS = [1, 3, 7];
+const DEFAULT_EXAM_REMINDER_DAYS = 1;
+
+export async function getExamReminderDays(): Promise<number> {
+  const val = await AsyncStorage.getItem(EXAM_REMINDER_TIMING_KEY);
+  const parsed = parseInt(val ?? "", 10);
+  return EXAM_REMINDER_OPTIONS.includes(parsed) ? parsed : DEFAULT_EXAM_REMINDER_DAYS;
+}
+
 export async function getHomeRoom(): Promise<string> {
   return (await AsyncStorage.getItem(HOME_ROOM_KEY)) ?? "";
 }
@@ -133,6 +144,62 @@ export async function scheduleTimeToLeaveReminder(
       date: leaveDate,
     },
   });
+}
+
+function isExamEvent(event: EventItem): boolean {
+  const color = event.color?.toLowerCase() ?? "";
+  const text = `${event.course ?? ""} ${event.room ?? ""}`.toLowerCase();
+  return (
+    color.includes("red") ||
+    color.includes("#ff0000") ||
+    text.includes("exam") ||
+    text.includes("examen") ||
+    text.includes("partiel")
+  );
+}
+
+export async function scheduleExamReminder(
+  event: EventItem,
+  days: number
+): Promise<string | null> {
+  const startDate = new Date(event.startTime);
+  if (isNaN(startDate.getTime())) return null;
+
+  const triggerDate = new Date(startDate.getTime() - days * 24 * 60 * 60 * 1000);
+  if (triggerDate <= new Date()) return null;
+
+  const label = days === 1 ? "tomorrow" : `in ${days} days`;
+
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: `Exam ${label}!`,
+      body: event.room ? `${event.course} · ${event.room}` : event.course,
+      data: { eventId: event.id },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: triggerDate,
+    },
+  });
+}
+
+export async function scheduleAllExamReminders(
+  events: EventItem[],
+  days?: number
+): Promise<void> {
+  const enabled = await AsyncStorage.getItem(EXAM_REMINDER_KEY);
+  if (enabled === "false") return;
+
+  const reminderDays = days ?? (await getExamReminderDays());
+  const now = new Date();
+
+  const upcomingExams = events.filter(
+    (e) => isExamEvent(e) && new Date(e.startTime) > now
+  );
+
+  for (const exam of upcomingExams) {
+    await scheduleExamReminder(exam, reminderDays);
+  }
 }
 
 export async function scheduleAllTimeToLeaveReminders(
