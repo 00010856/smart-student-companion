@@ -152,6 +152,8 @@ function isExamEvent(event: EventItem): boolean {
   return (
     color.includes("red") ||
     color.includes("#ff0000") ||
+    color.includes("rgb(255, 0, 0)") ||
+    color.includes("rgba(255, 0, 0") ||
     text.includes("exam") ||
     text.includes("examen") ||
     text.includes("partiel")
