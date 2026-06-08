@@ -1,142 +1,206 @@
-import { ImageSourcePropType } from "react-native";
+import { SvgProps } from "react-native-svg";
 import { RoomLocation } from "../types/campus";
 
-const maps: Record<string, any> = {
-    J_0: require("../assets/maps/AR_J_1.jpg"),
-    J_1: require("../assets/maps/AR_J_1.jpg"),
-    J_2: require("../assets/maps/AR_J_2.jpg"),
+import AR0 from "../assets/maps/AR_0.svg";
+import AR1 from "../assets/maps/AR_1.svg";
+import AR2 from "../assets/maps/AR_2.svg";
+import AR3 from "../assets/maps/AR_3.svg";
+import ARJ1 from "../assets/maps/AR_J_1.svg";
+import ARJ2 from "../assets/maps/AR_J_2.svg";
+import ARRempart0 from "../assets/maps/AR_REMPART_0.svg";
+import ARRempart1 from "../assets/maps/AR_REMPART_1.svg";
 
-    REMPART_0: require("../assets/maps/AR_Rempart_0.jpg"),
-    REMPART_1: require("../assets/maps/AR_Rempart_1.jpg"),
+import PC0 from "../assets/maps/PC_0.svg";
+import PC1 from "../assets/maps/PC_1.svg";
+import PC2 from "../assets/maps/PC_2.svg";
+import PC3 from "../assets/maps/PC_3.svg";
 
-    AR_0_1: require("../assets/maps/AR_0_1.jpg"),
-    AR_0_2: require("../assets/maps/AR_0_2.jpg"),
-    AR_1_1: require("../assets/maps/AR_1_1.jpg"),
-    AR_1_2: require("../assets/maps/AR_1_2.jpg"),
-    AR_1_3: require("../assets/maps/AR_1_3.jpg"),
-    AR_1_4: require("../assets/maps/AR_1_4.jpg"),
-    AR_2_1: require("../assets/maps/AR_2_1.jpg"),
-    AR_2_2: require("../assets/maps/AR_2_2.jpeg"),
-    AR_3_1: require("../assets/maps/AR_3_1.jpg"),
-    AR_3_2: require("../assets/maps/AR_3_2.jpg"),
+import MB0 from "../assets/maps/MB_0.svg";
+import MB2 from "../assets/maps/MB_2.svg";
+import MB4 from "../assets/maps/MB_4.svg";
+import MC2 from "../assets/maps/MC_2.svg";
 
-    MB_0: require("../assets/maps/MB_0.jpg"),
-    MB_2: require("../assets/maps/MB_2.jpg"),
-    MB_4: require("../assets/maps/MB_4.jpg"),
+import ME_1_NEG from "../assets/maps/ME_-1.svg";
+import ME0 from "../assets/maps/ME_0.svg";
+import ME1 from "../assets/maps/ME_1.svg";
+import ME2 from "../assets/maps/ME_2.svg";
+import ME3 from "../assets/maps/ME_3.svg";
+import ME4 from "../assets/maps/ME_4.svg";
 
-    MC_2: require("../assets/maps/MC_2.jpeg"),
+import MF0 from "../assets/maps/MF_0.svg";
+import MF1 from "../assets/maps/MF_1.svg";
+import MF2 from "../assets/maps/MF_2.svg";
+import MF3 from "../assets/maps/MF_3.svg";
+import MF4 from "../assets/maps/MF_4.svg";
 
-    "ME_-1": require("../assets/maps/ME_-1.jpg"),
-    ME_0: require("../assets/maps/ME_0.jpg"),
-    ME_1: require("../assets/maps/ME_1.jpg"),
-    ME_2: require("../assets/maps/ME_2.jpg"),
-    ME_3: require("../assets/maps/ME_3.jpg"),
-    ME_4: require("../assets/maps/ME_4.jpg"),
+import MH0 from "../assets/maps/MH_0.svg";
+import MH2 from "../assets/maps/MH_2.svg";
 
-    MF_0: require("../assets/maps/MF_0.jpg"),
-    MF_1: require("../assets/maps/MF_1.jpg"),
-    MF_2: require("../assets/maps/MF_2.jpg"),
-    MF_3: require("../assets/maps/MF_3.jpg"),
-    MF_4: require("../assets/maps/MF_4.jpg"),
+import MS0 from "../assets/maps/MS_0.svg";
+import MS1 from "../assets/maps/MS_1.svg";
+import MS2 from "../assets/maps/MS_2.svg";
 
-    MS_0: require("../assets/maps/MS_0.jpeg"),
-    MS_1: require("../assets/maps/MS_1.jpg"),
-    MS_2: require("../assets/maps/MS_2.jpg"),
+export type SvgMapComponent = React.FC<SvgProps>;
 
-    MH_1: require("../assets/maps/MH_1.jpeg"),
-    MH_2: require("../assets/maps/MH_2.jpeg"),
+const maps: Record<string, SvgMapComponent> = {
+    AR_0: AR0,
+    AR_1: AR1,
+    AR_2: AR2,
+    AR_3: AR3,
 
-    PC_0: require("../assets/maps/PC_0.jpg"),
-    PC_1: require("../assets/maps/PC_1.jpg"),
-    PC_2: require("../assets/maps/PC_2.jpg"),
-    PC_3: require("../assets/maps/PC_3.jpg"),
+    J_0: ARJ1,
+    J_1: ARJ1,
+    J_2: ARJ2,
+
+    REMPART_0: ARRempart0,
+    REMPART_1: ARRempart1,
+
+    PC_0: PC0,
+    PC_1: PC1,
+    PC_2: PC2,
+    PC_3: PC3,
+
+    MB_0: MB0,
+    MB_2: MB2,
+    MB_4: MB4,
+
+    MC_2: MC2,
+
+    "ME_-1": ME_1_NEG,
+    ME_0: ME0,
+    ME_1: ME1,
+    ME_2: ME2,
+    ME_3: ME3,
+    ME_4: ME4,
+
+    MF_0: MF0,
+    MF_1: MF1,
+    MF_2: MF2,
+    MF_3: MF3,
+    MF_4: MF4,
+
+    MH_0: MH0,
+    MH_2: MH2,
+
+    MS_0: MS0,
+    MS_1: MS1,
+    MS_2: MS2,
 };
 
-export function getCampusMap(location?: RoomLocation | null) {
-    if (location?.campusCode === "AF") {
-        return require("../assets/maps/anciennes-facultes-map.png");
-    }
+const campusMaps: Record<string, any> = {
+    M: require("../assets/maps/manufacture-map.png"),
+    AR: require("../assets/maps/arsenal-map.png"),
+    AF: require("../assets/maps/anciennes-facultes-map.png"),
+};
 
-    if (location?.campusCode === "AR") {
-        return require("../assets/maps/arsenal-map.png");
-    }
+export function getCampusOverviewMap(location?: RoomLocation | null) {
+    const campus = location?.campusCode?.toUpperCase();
 
-    return require("../assets/maps/manufacture-map.png");
+    if (campus === "AR") return campusMaps.AR;
+    if (campus === "AF") return campusMaps.AF;
+
+    return campusMaps.M;
 }
 
-function getArsenalFloorMapLocation(
-    floor: number,
-    roomNumber: number
-): ImageSourcePropType | null {
-    if (floor === 0) {
-        if (roomNumber >= 1 && roomNumber <= 29) return maps.AR_0_1;
-        if (roomNumber >= 32 && roomNumber <= 65) return maps.AR_0_2;
-    }
+function roomNumber(location?: RoomLocation | null): number | null {
+    const source =
+        location?.roomNumber !== null && location?.roomNumber !== undefined
+            ? String(location.roomNumber)
+            : location?.rawCode || "";
 
-    if (floor === 1) {
-        if (roomNumber >= 101 && roomNumber <= 141) return maps.AR_1_4;
-        if (roomNumber >= 143 && roomNumber <= 159) return maps.AR_1_2;
-        if (roomNumber >= 163 && roomNumber <= 197) return maps.AR_1_3;
-    }
+    const digits = source.match(/\d+/)?.[0];
+    if (!digits) return null;
 
-    if (floor === 2) {
-        if (roomNumber >= 200 && roomNumber <= 206) return maps.AR_2_1;
-        return maps.AR_2_2;
-    }
-
-    if (floor === 3) {
-        if (roomNumber >= 301 && roomNumber <= 326) return maps.AR_3_1;
-        return maps.AR_3_2;
-    }
-
-    return null;
+    const parsed = Number(digits);
+    return Number.isNaN(parsed) ? null : parsed;
 }
 
 export function getFloorMapFromLocation(
     location?: RoomLocation | null
-): ImageSourcePropType | null {
-    if (!location?.recognized || location.floor == null) {
-        return null;
-    }
+): SvgMapComponent | null {
+    if (!location?.recognized || location.floor == null) return null;
 
-    const campusCode = location.campusCode?.toUpperCase();
+    const campus = location.campusCode?.toUpperCase();
     const building = location.building?.toUpperCase() || "";
     const floor = location.floor;
-    const roomNumber = Number(location.roomNumber);
 
-    if (campusCode === "M") {
-        if (!building) return null;
-        return maps[`${building}_${floor}`] || null;
+    if (campus === "M") {
+        const manufactureKey = building.startsWith("M")
+            ? `${building}_${floor}`
+            : `M${building}_${floor}`;
+
+        return maps[manufactureKey] || null;
     }
 
-    if (campusCode === "AF") {
+    if (campus === "AF") {
         return maps[`PC_${floor}`] || null;
     }
 
-    if (campusCode === "AR") {
-        if (building === "J") {
-            return maps[`J_${floor}`] || null;
-        }
+    if (campus === "AR") {
+        if (building === "J") return maps[`J_${floor}`] || null;
 
         if (building.includes("REMPART")) {
             return maps[`REMPART_${floor}`] || null;
         }
 
-        if (!Number.isNaN(roomNumber)) {
-            return getArsenalFloorMapLocation(floor, roomNumber);
-        }
-
-        return null;
+        return maps[`AR_${floor}`] || null;
     }
 
     return null;
+}
+
+export function getRoomMarker(location?: RoomLocation | null) {
+    const n = roomNumber(location);
+    if (!location?.recognized || n === null || location.floor == null) return null;
+
+    const campus = location.campusCode?.toUpperCase();
+    const building = location.building?.toUpperCase() || "";
+    const floor = location.floor;
+
+    // AR002, AR2, AR012, AR12 all normalize to 2 / 12.
+    if (campus === "AR" && building !== "J" && !building.includes("REMPART")) {
+        return approximateMarker(n);
+    }
+
+    if (campus === "M" && building === "ME" && floor === 2) {
+        const markers: Record<number, { x: number; y: number }> = {
+            201: { x: 18, y: 56 },
+            202: { x: 27, y: 43 },
+            203: { x: 36, y: 56 },
+            204: { x: 45, y: 43 },
+            205: { x: 52, y: 56 },
+            206: { x: 59, y: 43 },
+            207: { x: 66, y: 56 },
+            208: { x: 76, y: 43 },
+            209: { x: 76, y: 56 },
+            211: { x: 86, y: 56 },
+        };
+
+        return markers[n] || approximateMarker(n);
+    }
+
+    return approximateMarker(n);
+}
+
+function approximateMarker(room: number) {
+    const lastTwo = room % 100;
+    const column = Math.min(Math.max(lastTwo / 100, 0.12), 0.88);
+
+    return {
+        x: Math.round(column * 100),
+        y: room % 2 === 0 ? 42 : 58,
+    };
 }
 
 export function isSameCampus(
     from?: RoomLocation | null,
     to?: RoomLocation | null
 ) {
-    return !!from && !!to && from.campusCode === to.campusCode;
+    return (
+        !!from &&
+        !!to &&
+        from.campusCode?.toUpperCase() === to.campusCode?.toUpperCase()
+    );
 }
 
 export function isSameBuilding(
@@ -146,7 +210,7 @@ export function isSameBuilding(
     return (
         !!from &&
         !!to &&
-        from.campusCode === to.campusCode &&
-        from.building === to.building
+        from.campusCode?.toUpperCase() === to.campusCode?.toUpperCase() &&
+        (from.building || "").toUpperCase() === (to.building || "").toUpperCase()
     );
 }
