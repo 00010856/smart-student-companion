@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.0 0.0 1280.0 960.0" font-family="Arial, Helvetica, sans-serif">
+<rect x="0.0" y="0.0" width="1280.0" height="960.0" fill="#ffffff"/>
+<g transform="scale(1,1.1707)">
+<polygon points="615.0,330.0 665.0,330.0 665.0,490.0 615.0,490.0" fill="#d4e4f4" stroke="#9fbbd8" stroke-width="1"/>
+<polygon points="40.0,20.0 1240.0,20.0 1240.0,330.0 40.0,330.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<polygon points="55.0,30.0 220.0,30.0 220.0,320.0 55.0,320.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="1070.0,30.0 1235.0,30.0 1235.0,320.0 1070.0,320.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="235.0,30.0 441.2,30.0 441.2,180.0 235.0,180.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="441.2,30.0 647.5,30.0 647.5,180.0 441.2,180.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="647.5,30.0 853.8,30.0 853.8,180.0 647.5,180.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="853.8,30.0 1060.0,30.0 1060.0,180.0 853.8,180.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="235.0,192.0 375.0,192.0 375.0,322.0 235.0,322.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="375.0,192.0 515.0,192.0 515.0,322.0 375.0,322.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="540.0,192.0 625.0,192.0 625.0,322.0 540.0,322.0" fill="none" stroke="#7a7a7a" stroke-width="2"/>
+<polyline points="543.0,208.2 622.0,208.2" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="543.0,224.5 622.0,224.5" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="543.0,240.8 622.0,240.8" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="543.0,257.0 622.0,257.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="543.0,273.2 622.0,273.2" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="543.0,289.5 622.0,289.5" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="543.0,305.8 622.0,305.8" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="570.6,314.0 570.6,202.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="570.6,196.0 566.6,205.0 574.6,205.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polyline points="594.4,200.0 594.4,312.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="594.4,318.0 590.4,309.0 598.4,309.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polygon points="650.0,192.0 855.0,192.0 855.0,322.0 650.0,322.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="855.0,192.0 1060.0,192.0 1060.0,322.0 855.0,322.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="470.0,332.0 615.0,332.0 615.0,410.0 470.0,410.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="470.0,410.0 615.0,410.0 615.0,488.0 470.0,488.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="665.0,332.0 810.0,332.0 810.0,410.0 665.0,410.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="665.0,410.0 810.0,410.0 810.0,488.0 665.0,488.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="40.0,490.0 1240.0,490.0 1240.0,800.0 40.0,800.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<polygon points="120.0,500.0 390.0,500.0 390.0,790.0 120.0,790.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="390.0,500.0 660.0,500.0 660.0,790.0 390.0,790.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="660.0,600.0 750.0,600.0 750.0,790.0 660.0,790.0" fill="none" stroke="#7a7a7a" stroke-width="2"/>
+<polyline points="663.0,623.8 747.0,623.8" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="663.0,647.5 747.0,647.5" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="663.0,671.2 747.0,671.2" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="663.0,695.0 747.0,695.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="663.0,718.8 747.0,718.8" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="663.0,742.5 747.0,742.5" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="663.0,766.2 747.0,766.2" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="692.4,782.0 692.4,610.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="692.4,604.0 688.4,613.0 696.4,613.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polyline points="717.6,608.0 717.6,780.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="717.6,786.0 713.6,777.0 721.6,777.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polygon points="765.0,500.0 1000.0,500.0 1000.0,790.0 765.0,790.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="1000.0,500.0 1235.0,500.0 1235.0,790.0 1000.0,790.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+</g>
+<text x="137.5" y="210.7" font-size="20.2" text-anchor="middle" fill="#222">PC212</text>
+<text x="1152.5" y="210.7" font-size="20.2" text-anchor="middle" fill="#222">PC224</text>
+<text x="338.1" y="128.8" font-size="13.5" text-anchor="middle" fill="#222">PC216</text>
+<text x="544.4" y="128.8" font-size="13.5" text-anchor="middle" fill="#222">PC218</text>
+<text x="750.6" y="128.8" font-size="13.5" text-anchor="middle" fill="#222">PC220</text>
+<text x="956.9" y="128.8" font-size="13.5" text-anchor="middle" fill="#222">PC222</text>
+<text x="305.0" y="306.7" font-size="13.5" text-anchor="middle" fill="#222">PC210</text>
+<text x="445.0" y="306.7" font-size="13.5" text-anchor="middle" fill="#222">PC208</text>
+<text x="752.5" y="306.7" font-size="13.5" text-anchor="middle" fill="#222">PC228</text>
+<text x="957.5" y="306.7" font-size="13.5" text-anchor="middle" fill="#222">PC226</text>
+<text x="542.5" y="440.2" font-size="12.2" text-anchor="middle" fill="#222">PC204</text>
+<text x="542.5" y="531.5" font-size="12.2" text-anchor="middle" fill="#222">PC202</text>
+<text x="737.5" y="440.2" font-size="12.2" text-anchor="middle" fill="#222">PC232</text>
+<text x="737.5" y="531.5" font-size="12.2" text-anchor="middle" fill="#222">PC234</text>
+<text x="255.0" y="761.0" font-size="20.2" text-anchor="middle" fill="#222">PC207</text>
+<text x="525.0" y="761.0" font-size="20.2" text-anchor="middle" fill="#222">PC205</text>
+<text x="882.5" y="761.0" font-size="20.2" text-anchor="middle" fill="#222">PC203</text>
+<text x="1117.5" y="761.0" font-size="20.2" text-anchor="middle" fill="#222">PC201</text>
+</svg>

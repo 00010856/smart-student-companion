@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.0 0.0 1120.0 780.0" font-family="Arial, Helvetica, sans-serif">
+<rect x="0.0" y="0.0" width="1120.0" height="780.0" fill="#ffffff"/>
+<polygon points="503.0,150.0 575.0,150.0 575.0,412.0 503.0,412.0" fill="#cdeccd" stroke="#8fc48f" stroke-width="1"/>
+<polygon points="140.0,300.0 905.0,300.0 905.0,362.0 140.0,362.0" fill="#cdeccd" stroke="#8fc48f" stroke-width="1"/>
+<polygon points="503.0,70.0 575.0,70.0 575.0,150.0 503.0,150.0" fill="#cdeccd" stroke="#8fc48f" stroke-width="1"/>
+<polyline points="539.0,140.0 539.0,80.0" fill="none" stroke="#3f7a3f" stroke-width="3"/>
+<polygon points="539.0,80.0 545.1,92.6 532.9,92.6" fill="#3f7a3f" stroke="#3f7a3f" stroke-width="1"/>
+<polygon points="506.0,416.0 572.0,416.0 572.0,544.0 506.0,544.0" fill="none" stroke="#7a7a7a" stroke-width="2"/>
+<polyline points="509.0,432.0 569.0,432.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="509.0,448.0 569.0,448.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="509.0,464.0 569.0,464.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="509.0,480.0 569.0,480.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="509.0,496.0 569.0,496.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="509.0,512.0 569.0,512.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="509.0,528.0 569.0,528.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="529.8,536.0 529.8,426.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="529.8,420.0 525.8,429.0 533.8,429.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polyline points="548.2,424.0 548.2,534.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="548.2,540.0 544.2,531.0 552.2,531.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polygon points="140.0,165.0 470.0,165.0 470.0,298.0 140.0,298.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="580.0,165.0 905.0,165.0 905.0,298.0 580.0,298.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="140.0,366.0 470.0,366.0 470.0,562.0 140.0,562.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="580.0,366.0 725.0,366.0 725.0,562.0 580.0,562.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="735.0,366.0 905.0,366.0 905.0,562.0 735.0,562.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="100.0,150.0 503.0,150.0 503.0,70.0 575.0,70.0 575.0,150.0 1000.0,150.0 1000.0,660.0 100.0,660.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<text x="539.0" y="60.0" font-size="13.0" text-anchor="middle" fill="#3f7a3f">Vers Bât. F</text>
+<text x="305.0" y="236.5" font-size="19.5" text-anchor="middle" fill="#222">MH201</text>
+<text x="742.5" y="236.5" font-size="19.5" text-anchor="middle" fill="#222">MH205</text>
+<text x="305.0" y="469.0" font-size="19.5" text-anchor="middle" fill="#222">MH202</text>
+<text x="652.5" y="469.0" font-size="16.9" text-anchor="middle" fill="#222">MH203</text>
+<text x="820.0" y="469.0" font-size="18.2" text-anchor="middle" fill="#222">MH204</text>
+</svg>

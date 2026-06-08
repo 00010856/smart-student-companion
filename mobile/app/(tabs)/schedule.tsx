@@ -1,731 +1,755 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Image,
+  ImageSourcePropType,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import AppHeader from "../../components/AppHeader";
-import SelectedCourseCard from "../../components/SelectedCourseCard";
-import { getEvents } from "../../services/api";
-import { colors } from "../../styles/colors";
-import { radius } from "../../styles/radius";
-import { EventItem } from "../../types/event";
-import { formatTime, getRoundedDecimal } from "../../utils/time";
+import { getRouteEstimate, resolveRoom } from "../../services/api";
+import { RoomLocation, WalkEstimate } from "../../types/campus";
+import {
+  getCampusMap,
+  getFloorMapFromLocation,
+  isSameBuilding,
+  isSameCampus,
+} from "../../data/mapAssets";
 
-const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const DAY_SHORT = ["MON", "TUE", "WED", "THU", "FRI"];
+const colors = {
+  bg: "#FAF9FC",
+  navy: "#071226",
+  text: "#111827",
+  muted: "#6B7280",
+  border: "#E5E7EB",
+  blue: "#2563EB",
+  blueSoft: "#DBEAFE",
+  card: "#FFFFFF",
+  green: "#22C55E",
+  red: "#EF4444",
+};
 
-const START_HOUR = 8;
-const END_HOUR = 18;
-const HOUR_HEIGHT = 42;
-const GRID_BODY_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
+const DEFAULT_FROM = "MF105";
+const DEFAULT_TO = "ME204";
 
-const COURSE_COLORS = [
-  { bg: "#DDF3E8", border: "#22C55E" },
-  { bg: "#DBEAFE", border: "#2563EB" },
-  { bg: "#FEF3C7", border: "#F59E0B" },
-  { bg: "#FDE2E2", border: "#EF4444" },
-  { bg: "#EDE9FE", border: "#8B5CF6" },
-  { bg: "#ECFEFF", border: "#06B6D4" },
-  { bg: "#FCE7F3", border: "#EC4899" },
-  { bg: "#F0FDFA", border: "#14B8A6" },
-  { bg: "#FFF7ED", border: "#F97316" },
-  { bg: "#EEF2FF", border: "#6366F1" },
-];
+const GOOGLE_MAPS: Record<string, string> = {
+  M: "https://maps.app.goo.gl/4Ta2GWnhxHg243Kt7",
+  AR: "https://maps.app.goo.gl/k2aPuTDYdR3tJhNL8",
+  AF: "https://maps.app.goo.gl/RucAiwWDcKiZ9D16A",
+};
 
-function getTodayName() {
-  const today = new Date().getDay();
-  if (today === 0) return "Monday";
-  if (today === 6) return "Friday";
-  return DAYS[today - 1];
+function googleRouteUrl(from?: RoomLocation | null, to?: RoomLocation | null) {
+  const origin = from?.campusCode ? GOOGLE_MAPS[from.campusCode] : "";
+  const destination = to?.campusCode ? GOOGLE_MAPS[to.campusCode] : "";
+
+  if (!origin || !destination) return null;
+
+  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
+    origin
+  )}&destination=${encodeURIComponent(destination)}&travelmode=walking`;
 }
 
-function startOfWeek(date: Date) {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-
-  d.setDate(d.getDate() + diff);
-  d.setHours(0, 0, 0, 0);
-
-  return d;
-}
-
-function addDays(date: Date, days: number) {
-  const copy = new Date(date);
-  copy.setDate(copy.getDate() + days);
-  return copy;
-}
-
-function getWeekDays(weekOffset: number) {
-  const monday = startOfWeek(new Date());
-  const targetMonday = addDays(monday, weekOffset * 7);
-
-  return DAYS.map((fullDay, index) => {
-    const date = addDays(targetMonday, index);
-
-    return {
-      fullDay,
-      short: DAY_SHORT[index],
-      date: date.getDate(),
-      month: date.toLocaleDateString("en-GB", { month: "long" }),
-      year: date.getFullYear(),
-    };
-  });
-}
-
-function formatMonthTitle(weekDays: ReturnType<typeof getWeekDays>) {
-  return `${weekDays[0].month} ${weekDays[0].year}`;
-}
-
-function getEventDay(event: EventItem) {
-  const date = new Date(event.startTime);
-
-  if (!Number.isNaN(date.getTime())) {
-    const dayIndex = date.getDay();
-    if (dayIndex === 0) return "Sunday";
-    return DAYS[dayIndex - 1] || "";
+function getBuildingLabel(location?: RoomLocation | null) {
+  if (!location) return "Building";
+  if (location.campusCode === "AR" && location.building === "AR") {
+    return "Arsenal";
   }
-
-  return event.startTime.split(" ")[0];
+  if (location.campusCode === "AF") {
+    return "Anciennes Facultés";
+  }
+  if (location.campusCode === "M") {
+    return `Building ${location.building ?? ""}`;
+  }
+  return location.building ? `Building ${location.building}` : "Building";
 }
 
-function getSafeCourseName(event: EventItem) {
-  return event.course || event.title || "Untitled course";
+function getRoomLabel(location?: RoomLocation | null) {
+  if (!location) return "";
+  return location.code ?? location.rawCode ?? "";
 }
 
-function getSafeRoom(event: EventItem) {
-  return event.room || "Room not specified";
-}
-
-function buildCourseColorMap(events: EventItem[]) {
-  const uniqueCourses = Array.from(
-    new Set(
-      events
-        .map((event) => getSafeCourseName(event).trim())
-        .filter(Boolean)
-    )
-  ).sort();
-
-  const map: Record<string, { bg: string; border: string }> = {};
-
-  uniqueCourses.forEach((course, index) => {
-    map[course] = COURSE_COLORS[index % COURSE_COLORS.length];
-  });
-
-  return map;
-}
-
-function isEventInWeek(event: EventItem, weekOffset: number) {
-  const eventDate = new Date(event.startTime);
-
-  if (Number.isNaN(eventDate.getTime())) return false;
-
-  const currentMonday = startOfWeek(new Date());
-  const weekStart = addDays(currentMonday, weekOffset * 7);
-  const weekEnd = addDays(weekStart, 7);
-
-  return eventDate >= weekStart && eventDate < weekEnd;
-}
-
-function isExamEvent(event: EventItem) {
-  const color = event.color?.toLowerCase() || "";
-  const text = `${getSafeCourseName(event)} ${event.room || ""}`.toLowerCase();
-
+function StepCard({
+  index,
+  title,
+  badge,
+  image,
+  description,
+  children,
+}: {
+  index: number;
+  title: string;
+  badge: "Indoor" | "Outdoor";
+  image?: ImageSourcePropType | null;
+  description: string;
+  children?: React.ReactNode;
+}) {
   return (
-    color.includes("red") ||
-    color.includes("#ff0000") ||
-    color.includes("rgb(255, 0, 0)") ||
-    color.includes("rgba(255, 0, 0") ||
-    text.includes("exam") ||
-    text.includes("examen") ||
-    text.includes("partiel")
-  );
-}
+    <View style={styles.stepCard}>
+      <View style={styles.stepHeader}>
+        <Text style={styles.stepTitle}>
+          {index}. {title}
+        </Text>
 
-export default function ScheduleScreen() {
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [mode, setMode] = useState<"day" | "week">("day");
-  const [selectedDay, setSelectedDay] = useState(getTodayName());
-  const [selectedCourse, setSelectedCourse] = useState<EventItem | null>(null);
-  const [weekOffset, setWeekOffset] = useState(0);
-
-  useEffect(() => {
-    getEvents()
-      .then(setEvents)
-      .catch(() => setEvents([]));
-  }, []);
-
-  const weekDays = getWeekDays(weekOffset);
-  const monthTitle = formatMonthTitle(weekDays);
-
-  const courseColorMap = useMemo(() => {
-    return buildCourseColorMap(events);
-  }, [events]);
-
-  const weekEvents = useMemo(() => {
-    return events
-      .filter((event) => isEventInWeek(event, weekOffset))
-      .sort(
-        (a, b) =>
-          new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
-      );
-  }, [events, weekOffset]);
-
-  const dayEvents = useMemo(() => {
-    return weekEvents.filter((event) => getEventDay(event) === selectedDay);
-  }, [weekEvents, selectedDay]);
-
-  return (
-    <SafeAreaView style={styles.screen}>
-      <AppHeader />
-
-      <View style={styles.segment}>
-        <TouchableOpacity
-          style={[styles.segmentItem, mode === "day" && styles.segmentActive]}
-          onPress={() => {
-            setMode("day");
-            setSelectedCourse(null);
-          }}
+        <View
+          style={[
+            styles.badge,
+            badge === "Indoor" ? styles.indoorBadge : styles.outdoorBadge,
+          ]}
         >
           <Text
             style={[
-              styles.segmentText,
-              mode === "day" && styles.segmentTextActive,
+              styles.badgeText,
+              badge === "Indoor" ? styles.indoorText : styles.outdoorText,
             ]}
           >
-            Day
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.segmentItem, mode === "week" && styles.segmentActive]}
-          onPress={() => {
-            setMode("week");
-            setSelectedCourse(null);
-          }}
-        >
-          <Text
-            style={[
-              styles.segmentText,
-              mode === "week" && styles.segmentTextActive,
-            ]}
-          >
-            Week
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.monthRow}>
-        <TouchableOpacity
-          style={styles.arrowButton}
-          onPress={() => {
-            setWeekOffset((prev) => prev - 1);
-            setSelectedCourse(null);
-          }}
-        >
-          <Ionicons name="chevron-back" size={20} color={colors.text} />
-        </TouchableOpacity>
-
-        <View style={{ alignItems: "center" }}>
-          <Text style={styles.monthTitle}>{monthTitle}</Text>
-          <Text style={styles.weekSub}>
-            {weekDays[0].date} - {weekDays[4].date} {weekDays[4].month}
+            {badge}
           </Text>
         </View>
-
-        <TouchableOpacity
-          style={styles.arrowButton}
-          onPress={() => {
-            setWeekOffset((prev) => prev + 1);
-            setSelectedCourse(null);
-          }}
-        >
-          <Ionicons name="chevron-forward" size={20} color={colors.text} />
-        </TouchableOpacity>
       </View>
 
-      {mode === "day" && (
-        <View style={styles.daysRow}>
-          {weekDays.map((day) => (
-            <TouchableOpacity
-              key={day.fullDay}
-              style={[
-                styles.dayBox,
-                selectedDay === day.fullDay && styles.dayBoxActive,
-              ]}
-              onPress={() => {
-                setSelectedDay(day.fullDay);
-                setSelectedCourse(null);
-              }}
-            >
-              <Text
-                style={[
-                  styles.dayShort,
-                  selectedDay === day.fullDay && styles.dayTextActive,
-                ]}
-              >
-                {day.short}
-              </Text>
-
-              <Text
-                style={[
-                  styles.dayDate,
-                  selectedDay === day.fullDay && styles.dayTextActive,
-                ]}
-              >
-                {day.date}
-              </Text>
-            </TouchableOpacity>
-          ))}
+      {image ? (
+        <View style={styles.imageWrap}>
+          <Image source={image} style={styles.mapImage} resizeMode="cover" />
+          {children}
         </View>
-      )}
-
-      {mode === "day" ? (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
-        >
-          <View style={styles.dayTimeline}>
-            {dayEvents.length === 0 ? (
-              <EmptyState />
-            ) : (
-              dayEvents.map((event, index) => (
-                <TouchableOpacity
-                  key={`${event.startTime}-${index}`}
-                  style={styles.dayCard}
-                  onPress={() => setSelectedCourse(event)}
-                >
-                  <View style={styles.timeRail}>
-                    <Text style={styles.timeText}>
-                      {formatTime(event.startTime)}
-                    </Text>
-
-                    <View style={styles.verticalLine} />
-
-                    <Text style={styles.timeEnd}>
-                      {formatTime(event.endTime)}
-                    </Text>
-                  </View>
-
-                  <View
-                    style={[
-                      styles.dayCourseCard,
-                      selectedCourse === event && styles.dayCourseCardSelected,
-                    ]}
-                  >
-                    <View style={styles.cardTitleRow}>
-                      <View style={{ flex: 1 }}>
-                        {isExamEvent(event) && (
-                          <Text style={styles.examText}>EXAM</Text>
-                        )}
-
-                        <Text style={styles.dayCardTitle}>
-                          {getSafeCourseName(event)}
-                        </Text>
-                      </View>
-
-                      <Text style={styles.badge}>CLASS</Text>
-                    </View>
-
-                    <View style={styles.infoRow}>
-                      <Ionicons
-                        name="person-outline"
-                        size={14}
-                        color={colors.muted}
-                      />
-                      <Text style={styles.cardInfo}>
-                        {event.professor || "Professor not specified"}
-                      </Text>
-                    </View>
-
-                    <View style={styles.infoRow}>
-                      <Ionicons
-                        name="location-outline"
-                        size={14}
-                        color={colors.muted}
-                      />
-                      <Text style={styles.cardInfo}>{getSafeRoom(event)}</Text>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              ))
-            )}
-          </View>
-
-          {selectedCourse && <SelectedCourseCard event={selectedCourse} />}
-        </ScrollView>
       ) : (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
-        >
-          <View style={styles.weekGrid}>
-            <View style={styles.gridHeader}>
-              <View style={styles.timeHeader} />
-
-              {weekDays.map((day) => (
-                <View key={day.fullDay} style={styles.gridDayHeader}>
-                  <Text style={styles.gridDayText}>{day.short[0]}</Text>
-                  <Text style={styles.gridDateText}>{day.date}</Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.gridBody}>
-              <View style={styles.timeLabels}>
-                {["08:00", "10:00", "12:00", "14:00", "16:00", "18:00"].map(
-                  (time) => (
-                    <Text key={time} style={styles.timeLabel}>
-                      {time}
-                    </Text>
-                  )
-                )}
-              </View>
-
-              <View style={styles.gridColumns}>
-                {DAYS.map((day) => (
-                  <View key={day} style={styles.gridColumn}>
-                    {weekEvents
-                      .filter((event) => getEventDay(event) === day)
-                      .map((event, index) => {
-                        const start = getRoundedDecimal(event.startTime);
-                        const end = getRoundedDecimal(event.endTime);
-
-                        const top = Math.max(
-                          (start - START_HOUR) * HOUR_HEIGHT,
-                          0
-                        );
-                        const height = Math.max(
-                          (end - start) * HOUR_HEIGHT,
-                          58
-                        );
-
-                        const courseColor =
-                          courseColorMap[getSafeCourseName(event)];
-
-                        return (
-                          <TouchableOpacity
-                            key={`${event.startTime}-${index}`}
-                            style={[
-                              styles.weekEvent,
-                              {
-                                top,
-                                height,
-                                backgroundColor: courseColor?.bg || "#DDF3E8",
-                                borderLeftColor:
-                                  courseColor?.border || "#22C55E",
-                              },
-                              selectedCourse === event &&
-                                styles.weekEventSelected,
-                            ]}
-                            onPress={() => setSelectedCourse(event)}
-                          >
-                            {isExamEvent(event) && (
-                              <Text style={styles.weekExamText}>! EXAM</Text>
-                            )}
-
-                            <Text
-                              numberOfLines={2}
-                              style={styles.weekEventTitle}
-                            >
-                              {getSafeCourseName(event)}
-                            </Text>
-
-                            <Text style={styles.weekEventMeta}>
-                              {formatTime(event.startTime)}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                  </View>
-                ))}
-              </View>
-            </View>
-          </View>
-
-          {selectedCourse && <SelectedCourseCard event={selectedCourse} />}
-        </ScrollView>
+        <View style={styles.emptyMap}>
+          <Ionicons name="map-outline" size={42} color="#9CA3AF" />
+          <Text style={styles.emptyTitle}>No floor map found</Text>
+          <Text style={styles.emptyText}>
+            This building/floor image is not added yet.
+          </Text>
+        </View>
       )}
-    </SafeAreaView>
-  );
-}
 
-function EmptyState() {
-  return (
-    <View style={styles.emptyCard}>
-      <Text style={styles.emptyTitle}>No classes</Text>
-      <Text style={styles.emptyText}>No timetable blocks for this day.</Text>
+      <Text style={styles.stepDescription}>{description}</Text>
     </View>
   );
 }
 
+function CampusMarkers({
+  from,
+  to,
+}: {
+  from?: RoomLocation | null;
+  to?: RoomLocation | null;
+}) {
+  if (!from || !to) return null;
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={[styles.pin, styles.startPin, { left: "29%", top: "44%" }]}>
+        <Text style={styles.pinText}>S</Text>
+      </View>
+
+      <View style={styles.dashedLine} />
+
+      <View style={[styles.pin, styles.goalPin, { left: "67%", top: "34%" }]}>
+        <Text style={styles.pinText}>G</Text>
+      </View>
+    </View>
+  );
+}
+
+function GoalMarker({ label }: { label: string }) {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={styles.goalMarker}>
+        <Ionicons name="location" size={28} color="#FFFFFF" />
+      </View>
+      <View style={styles.goalLabel}>
+        <Text style={styles.goalLabelText}>GOAL: {label}</Text>
+      </View>
+    </View>
+  );
+}
+
+export default function MapScreen() {
+  const [fromCode, setFromCode] = useState(DEFAULT_FROM);
+  const [toCode, setToCode] = useState(DEFAULT_TO);
+
+  const [origin, setOrigin] = useState<RoomLocation | null>(null);
+  const [destination, setDestination] = useState<RoomLocation | null>(null);
+  const [estimate, setEstimate] = useState<WalkEstimate | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function loadRoute(from = fromCode, to = toCode) {
+    try {
+      setLoading(true);
+
+      const [fromLocation, toLocation, route] = await Promise.all([
+        resolveRoom(from),
+        resolveRoom(to),
+        getRouteEstimate(from, to),
+      ]);
+
+      console.log("ORIGIN", fromLocation);
+      console.log("DESTINATION", toLocation);
+
+      setOrigin(fromLocation);
+      setDestination(toLocation);
+      setEstimate(route);
+    } catch (error) {
+      console.log("Map route error:", error);
+      setOrigin(null);
+      setDestination(null);
+      setEstimate(null);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadRoute(DEFAULT_FROM, DEFAULT_TO);
+  }, []);
+
+  const sameBuilding = useMemo(
+    () => isSameBuilding(origin, destination),
+    [origin, destination]
+  );
+
+  const sameCampus = useMemo(
+    () => isSameCampus(origin, destination),
+    [origin, destination]
+  );
+
+  const differentCampus = useMemo(() => {
+    if (!origin || !destination) return false;
+    return origin.campusCode !== destination.campusCode;
+  }, [origin, destination]);
+
+  const destinationFloorMap = useMemo(
+    () => getFloorMapFromLocation(destination),
+    [destination]
+  );
+
+  const originFloorMap = useMemo(
+    () => getFloorMapFromLocation(origin),
+    [origin]
+  );
+
+  const campusMap = useMemo(() => {
+    if (destination) return getCampusMap(destination);
+    if (origin) return getCampusMap(origin);
+    return null;
+  }, [origin, destination]);
+
+  const googleUrl = googleRouteUrl(origin, destination);
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>J</Text>
+          </View>
+          <Text style={styles.name}>Jeeyun</Text>
+          <TouchableOpacity style={styles.bell}>
+            <Ionicons name="notifications-outline" size={24} color={colors.navy} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.searchCard}>
+          <View style={styles.inputRow}>
+            <Ionicons name="radio-button-on" size={18} color={colors.green} />
+            <TextInput
+              value={fromCode}
+              onChangeText={setFromCode}
+              placeholder="From room, e.g. MF105"
+              style={styles.input}
+              autoCapitalize="characters"
+            />
+          </View>
+
+          <View style={styles.inputRow}>
+            <Ionicons name="location" size={18} color={colors.blue} />
+            <TextInput
+              value={toCode}
+              onChangeText={setToCode}
+              placeholder="To room, e.g. AR163"
+              style={styles.input}
+              autoCapitalize="characters"
+            />
+          </View>
+
+          <TouchableOpacity style={styles.searchButton} onPress={() => loadRoute()}>
+            <Ionicons name="navigate-outline" size={18} color="#FFFFFF" />
+            <Text style={styles.searchButtonText}>
+              {loading ? "Loading..." : "Find Route"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.summaryCard}>
+          <View style={styles.summaryItem}>
+            <Ionicons name="walk" size={22} color={colors.blue} />
+            <View>
+              <Text style={styles.summaryLabel}>Estimated time</Text>
+              <Text style={styles.summaryValue}>
+                {estimate?.totalMinutes ?? "-"} min walking
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.summaryItemRight}>
+            <Text style={styles.summaryLabel}>Level</Text>
+            <Text style={styles.summaryValue}>{estimate?.level ?? "-"}</Text>
+          </View>
+        </View>
+
+        {origin && destination && (
+          <View style={styles.routeTitleCard}>
+            <Text style={styles.routeTitle}>
+              {getRoomLabel(origin)} → {getRoomLabel(destination)}
+            </Text>
+            <Text style={styles.routeSubtitle}>
+              {origin.campusName} → {destination.campusName}
+            </Text>
+          </View>
+        )}
+
+        {sameBuilding && (
+          <StepCard
+            index={1}
+            title={`${getBuildingLabel(destination)} • Floor ${
+              destination?.floor ?? "-"
+            }`}
+            badge="Indoor"
+            image={destinationFloorMap || originFloorMap}
+            description={`Walk inside the same building to room ${getRoomLabel(
+              destination
+            )}.`}
+          >
+            <GoalMarker label={getRoomLabel(destination)} />
+          </StepCard>
+        )}
+
+        {sameCampus && !sameBuilding && (
+          <>
+            <StepCard
+              index={1}
+              title="Campus Level"
+              badge="Outdoor"
+              image={campusMap}
+              description={`Move from building ${
+                origin?.building ?? "-"
+              } to building ${
+                destination?.building ?? "-"
+              } inside ${destination?.campusName}.`}
+            >
+              <CampusMarkers from={origin} to={destination} />
+            </StepCard>
+
+            <StepCard
+              index={2}
+              title={`${getBuildingLabel(destination)} • Floor ${
+                destination?.floor ?? "-"
+              }`}
+              badge="Indoor"
+              image={destinationFloorMap}
+              description={`Go to room ${getRoomLabel(destination)}.`}
+            >
+              <GoalMarker label={getRoomLabel(destination)} />
+            </StepCard>
+          </>
+        )}
+
+        {differentCampus && (
+          <>
+            <View style={styles.googleCard}>
+              <View style={styles.googleIcon}>
+                <Ionicons name="map-outline" size={26} color={colors.blue} />
+              </View>
+
+              <View style={{ flex: 1 }}>
+                <Text style={styles.googleTitle}>Google Maps Route</Text>
+                <Text style={styles.googleText}>
+                  {origin?.campusName} → {destination?.campusName}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                style={styles.openButton}
+                onPress={() => {
+                  if (googleUrl) Linking.openURL(googleUrl);
+                }}
+              >
+                <Text style={styles.openButtonText}>Open</Text>
+              </TouchableOpacity>
+            </View>
+
+            <StepCard
+              index={1}
+              title="Campus Route"
+              badge="Outdoor"
+              image={campusMap}
+              description={`${origin?.campusName} → ${destination?.campusName}. Use Google Maps for the outdoor route.`}
+            />
+
+            <StepCard
+              index={2}
+              title={`${getBuildingLabel(destination)} • Floor ${
+                destination?.floor ?? "-"
+              }`}
+              badge="Indoor"
+              image={destinationFloorMap}
+              description={`After arriving, go to room ${getRoomLabel(
+                destination
+              )}.`}
+            >
+              <GoalMarker label={getRoomLabel(destination)} />
+            </StepCard>
+          </>
+        )}
+
+        {!origin || !destination ? (
+          <View style={styles.emptyState}>
+            <Ionicons name="alert-circle-outline" size={38} color={colors.muted} />
+            <Text style={styles.emptyTitle}>No route loaded</Text>
+            <Text style={styles.emptyText}>
+              Search with room codes like MF105, ME204, AR163, PC201, J003, or
+              R010.
+            </Text>
+          </View>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: {
+  safe: {
     flex: 1,
     backgroundColor: colors.bg,
-    paddingHorizontal: 18,
   },
-  segment: {
-    flexDirection: "row",
-    backgroundColor: "#EFEDF0",
-    padding: 4,
-    borderRadius: radius.md,
-    marginTop: 14,
-  },
-  segmentItem: {
+  container: {
     flex: 1,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderRadius: 10,
   },
-  segmentActive: {
-    backgroundColor: colors.card,
+  content: {
+    paddingHorizontal: 20,
+    paddingBottom: 120,
   },
-  segmentText: {
-    color: "#555",
-    fontWeight: "700",
-  },
-  segmentTextActive: {
-    color: colors.text,
-  },
-  monthRow: {
-    marginTop: 18,
-    marginBottom: 18,
+  header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    paddingTop: 14,
+    paddingBottom: 22,
   },
-  arrowButton: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.full,
-    backgroundColor: colors.card,
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#DCEFD9",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
   },
-  monthTitle: {
-    fontSize: 20,
+  avatarText: {
+    fontSize: 22,
     fontWeight: "900",
-    color: colors.text,
+    color: colors.navy,
   },
-  weekSub: {
-    color: colors.muted,
-    fontSize: 12,
-    marginTop: 2,
+  name: {
+    marginLeft: 16,
+    fontSize: 34,
+    fontWeight: "900",
+    color: colors.navy,
+    flex: 1,
   },
-  daysRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 18,
-  },
-  dayBox: {
-    width: 56,
-    height: 64,
-    borderRadius: 13,
-    backgroundColor: colors.card,
+  bell: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  dayBoxActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  dayShort: {
-    fontSize: 11,
-    color: "#444",
-    fontWeight: "700",
-  },
-  dayDate: {
-    fontSize: 20,
-    color: "#444",
-    fontWeight: "900",
-    marginTop: 4,
-  },
-  dayTextActive: {
-    color: "#FFFFFF",
-  },
-  scrollContent: {
-    paddingBottom: 150,
-  },
-  dayTimeline: {
-    gap: 12,
-  },
-  dayCard: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  timeRail: {
-    width: 58,
-    alignItems: "flex-end",
-  },
-  timeText: {
-    color: "#005CC8",
-    fontWeight: "900",
-    fontSize: 13,
-  },
-  verticalLine: {
-    width: 1,
-    flex: 1,
-    backgroundColor: colors.border,
-    marginVertical: 6,
-  },
-  timeEnd: {
-    color: colors.softMuted,
-    fontWeight: "700",
-    fontSize: 11,
-  },
-  dayCourseCard: {
-    flex: 1,
+  searchCard: {
     backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 18,
+    borderRadius: 24,
+    padding: 16,
     borderWidth: 1,
     borderColor: colors.border,
+    marginBottom: 18,
   },
-  dayCourseCardSelected: {
-    borderColor: colors.primary,
-    borderWidth: 2,
-  },
-  cardTitleRow: {
+  inputRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "#F8FAFC",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    height: 52,
+    marginBottom: 10,
+  },
+  input: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 16,
+    fontWeight: "700",
+    color: colors.text,
+  },
+  searchButton: {
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: colors.navy,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
     gap: 8,
   },
-  dayCardTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: colors.text,
-  },
-  badge: {
-    backgroundColor: "#1D67E8",
+  searchButtonText: {
     color: "#FFFFFF",
-    fontSize: 10,
     fontWeight: "900",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 5,
-    overflow: "hidden",
-    height: 20,
+    fontSize: 15,
   },
-  examText: {
-    color: "#EF4444",
+  summaryCard: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 18,
+  },
+  summaryItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  summaryItemRight: {
+    alignItems: "flex-end",
+  },
+  summaryLabel: {
     fontSize: 12,
     fontWeight: "900",
-    marginBottom: 3,
-  },
-  infoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 8,
-  },
-  cardInfo: {
-    color: "#444",
-    fontSize: 14,
-  },
-  weekGrid: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 8,
-    minHeight: GRID_BODY_HEIGHT + 48,
-  },
-  gridHeader: {
-    flexDirection: "row",
-    height: 30,
-  },
-  timeHeader: {
-    width: 40,
-  },
-  gridDayHeader: {
-    flex: 1,
-    alignItems: "center",
-  },
-  gridDayText: {
-    fontSize: 10,
-    color: colors.text,
-    fontWeight: "800",
-  },
-  gridDateText: {
-    fontSize: 11,
-    color: colors.text,
-    fontWeight: "900",
-  },
-  gridBody: {
-    flexDirection: "row",
-    height: GRID_BODY_HEIGHT,
-  },
-  timeLabels: {
-    width: 40,
-    justifyContent: "space-between",
-  },
-  timeLabel: {
+    textTransform: "uppercase",
     color: colors.muted,
-    fontSize: 10,
+    letterSpacing: 0.5,
   },
-  gridColumns: {
-    flex: 1,
-    flexDirection: "row",
-  },
-  gridColumn: {
-    flex: 1,
-    borderLeftWidth: 1,
-    borderColor: "#E5E7EB",
-    position: "relative",
-  },
-  weekEvent: {
-    position: "absolute",
-    left: 2,
-    right: 2,
-    borderLeftWidth: 3,
-    borderRadius: 6,
-    padding: 4,
-  },
-  weekEventSelected: {
-    borderColor: colors.primary,
-    borderWidth: 2,
-  },
-  weekExamText: {
-    fontSize: 8,
+  summaryValue: {
+    fontSize: 17,
     fontWeight: "900",
-    color: "#EF4444",
-    marginBottom: 1,
+    color: colors.navy,
+    marginTop: 3,
   },
-  weekEventTitle: {
-    fontSize: 9,
-    fontWeight: "900",
-    color: "#0F172A",
-  },
-  weekEventMeta: {
-    fontSize: 9,
-    color: colors.blue,
-    marginTop: 4,
-  },
-  emptyCard: {
+  routeTitleCard: {
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 24,
+    padding: 18,
+    marginBottom: 18,
+  },
+  routeTitle: {
+    fontSize: 24,
+    fontWeight: "900",
+    color: colors.navy,
+  },
+  routeSubtitle: {
+    marginTop: 6,
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.muted,
+  },
+  stepCard: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden",
+    marginBottom: 22,
+  },
+  stepHeader: {
+    padding: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  stepTitle: {
+    flex: 1,
+    fontSize: 22,
+    fontWeight: "900",
+    color: colors.navy,
+  },
+  badge: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    marginLeft: 10,
+  },
+  indoorBadge: {
+    backgroundColor: colors.blueSoft,
+  },
+  outdoorBadge: {
+    backgroundColor: "#DCFCE7",
+  },
+  badgeText: {
+    fontSize: 14,
+    fontWeight: "900",
+  },
+  indoorText: {
+    color: colors.blue,
+  },
+  outdoorText: {
+    color: "#16A34A",
+  },
+  imageWrap: {
+    height: 265,
+    position: "relative",
+    backgroundColor: "#F3F4F6",
+  },
+  mapImage: {
+    width: "100%",
+    height: "100%",
+  },
+  stepDescription: {
+    padding: 18,
+    fontSize: 17,
+    lineHeight: 25,
+    fontWeight: "600",
+    color: colors.muted,
+  },
+  emptyMap: {
+    height: 265,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    backgroundColor: "#FFFFFF",
   },
   emptyTitle: {
-    fontSize: 18,
+    marginTop: 12,
+    fontSize: 23,
     fontWeight: "900",
-    color: colors.text,
+    color: colors.navy,
+    textAlign: "center",
   },
   emptyText: {
-    color: colors.muted,
     marginTop: 8,
+    fontSize: 16,
+    fontWeight: "600",
+    color: colors.muted,
+    textAlign: "center",
+    lineHeight: 23,
+  },
+  pin: {
+    position: "absolute",
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 5,
+    borderColor: "#FFFFFF",
+  },
+  startPin: {
+    backgroundColor: colors.red,
+  },
+  goalPin: {
+    backgroundColor: colors.blue,
+  },
+  pinText: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "900",
+  },
+  dashedLine: {
+    position: "absolute",
+    left: "35%",
+    top: "45%",
+    width: "30%",
+    borderTopWidth: 4,
+    borderStyle: "dashed",
+    borderTopColor: colors.blue,
+  },
+  goalMarker: {
+    position: "absolute",
+    left: "48%",
+    top: "47%",
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: colors.blue,
+    borderWidth: 5,
+    borderColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  goalLabel: {
+    position: "absolute",
+    left: "38%",
+    top: "69%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  goalLabelText: {
+    fontSize: 15,
+    fontWeight: "900",
+    color: colors.navy,
+  },
+  googleCard: {
+    backgroundColor: colors.card,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 18,
+  },
+  googleIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.blueSoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  googleTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: colors.navy,
+  },
+  googleText: {
+    marginTop: 4,
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.muted,
+  },
+  openButton: {
+    backgroundColor: colors.navy,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 14,
+  },
+  openButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "900",
+  },
+  emptyState: {
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 28,
+    alignItems: "center",
   },
 });
