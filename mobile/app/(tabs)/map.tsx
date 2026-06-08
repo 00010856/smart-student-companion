@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -14,18 +15,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import AppHeader from "../../components/AppHeader";
 import {
+  getCampusOverviewMap,
   getFloorMapFromLocation,
   getRoomMarker,
   isSameBuilding,
   isSameCampus,
   SvgMapComponent,
-  getCampusOverviewMap,
 } from "../../data/mapAssets";
 import { getRouteEstimate, resolveRoom } from "../../services/api";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { RoomLocation, WalkEstimate } from "../../types/campus";
-
+import { openGoogleMapsRoute } from "../../utils/googleMaps";
 
 export default function MapScreen() {
   const [from, setFrom] = useState("MF105");
@@ -75,6 +76,7 @@ export default function MapScreen() {
 
   const sameCampus = isSameCampus(fromLocation, toLocation);
   const sameBuilding = isSameBuilding(fromLocation, toLocation);
+
   const needsGoogleMaps =
     !!fromLocation &&
     !!toLocation &&
@@ -84,7 +86,9 @@ export default function MapScreen() {
 
   const fromMap = getFloorMapFromLocation(fromLocation);
   const toMap = getFloorMapFromLocation(toLocation);
+
   const campusOverviewMap = getCampusOverviewMap(toLocation || fromLocation);
+
   const fromMarker = getRoomMarker(fromLocation);
   const toMarker = getRoomMarker(toLocation);
 
@@ -139,8 +143,8 @@ export default function MapScreen() {
             <Text style={styles.summaryLabel}>Estimated walk</Text>
             <Text style={styles.summaryTime}>{route.totalMinutes} min</Text>
             <Text style={styles.summaryMeta}>
-              {formatLevel(route.level)} · {route.horizontalMinutes} min corridor ·{" "}
-              {route.verticalMinutes} min floors
+              {formatLevel(route.level)} · {route.horizontalMinutes} min
+              corridor · {route.verticalMinutes} min floors
             </Text>
           </View>
         )}
@@ -148,20 +152,51 @@ export default function MapScreen() {
         {needsGoogleMaps && (
           <View style={styles.googleCard}>
             <Ionicons name="map-outline" size={24} color={colors.blue} />
+
             <View style={{ flex: 1 }}>
-              <Text style={styles.googleTitle}>Outdoor route needed</Text>
+              <Text style={styles.googleTitle}>Google Maps route</Text>
               <Text style={styles.googleText}>
-                This route goes between campuses. Use Google Maps first, then
-                follow the destination floor map.
+                Open walking directions from your current location or from the origin campus. Then follow the floor map.
               </Text>
             </View>
+
+            <TouchableOpacity
+              style={styles.openButton}
+              onPress={() =>
+                openGoogleMapsRoute({
+                  fromLocation,
+                  toLocation,
+                  useCurrentLocation: true,
+                })
+              }
+            >
+              <Text style={styles.openButtonText}>Open</Text>
+            </TouchableOpacity>
           </View>
+        )}
+
+        {sameCampus && (
+          <CampusOverviewStep
+            number="1"
+            title="Campus overview"
+            image={campusOverviewMap}
+            fromLocation={fromLocation}
+            toLocation={toLocation}
+            description={
+              sameBuilding
+                ? `Both rooms are inside building ${toLocation?.building || "-"
+                }.`
+                : `Move from building ${fromLocation?.building || "-"
+                } to building ${toLocation?.building || "-"} inside ${toLocation?.campusName || "campus"
+                }.`
+            }
+          />
         )}
 
         {sameBuilding ? (
           <MapStep
-            number="1"
-            title={`Same building · Floor ${toLocation?.floor ?? "-"}`}
+            number={sameCampus ? "2" : "1"}
+            title={`Floor · ${toLocation?.rawCode || to}`}
             badge="Indoor"
             map={toMap || fromMap}
             onOpen={() =>
@@ -171,40 +206,26 @@ export default function MapScreen() {
             goalMarker={toMarker}
             startLabel={fromLocation?.rawCode || from}
             goalLabel={toLocation?.rawCode || to}
-            description={`Walk inside the same building to room ${
-              toLocation?.rawCode || to
-            }.`}
+            description={`Walk inside the same building to room ${toLocation?.rawCode || to
+              }.`}
           />
         ) : (
-          <>
-            {sameCampus && (
-              <View style={styles.routeCard}>
-                <Text style={styles.routeTitle}>Campus-level route</Text>
-                <Text style={styles.routeText}>
-                  Move from building {fromLocation?.building || "-"} to building{" "}
-                  {toLocation?.building || "-"} inside{" "}
-                  {toLocation?.campusName || "campus"}.
-                </Text>
-              </View>
-            )}
-
-            <MapStep
-              number="1"
-              title={`Destination floor · ${toLocation?.rawCode || to}`}
-              badge="Indoor"
-              map={toMap}
-              onOpen={() => openMap(toMap, `${toLocation?.rawCode || to}`)}
-              goalMarker={toMarker}
-              goalLabel={toLocation?.rawCode || to}
-              description={
-                toMap
-                  ? `Find room ${toLocation?.rawCode || to} on this SVG floor map.`
-                  : `Missing SVG map for building ${toLocation?.building || "-"} floor ${
-                      toLocation?.floor ?? "-"
-                    }.`
-              }
-            />
-          </>
+          <MapStep
+            number={sameCampus ? "2" : "1"}
+            title={`Floor map · ${toLocation?.rawCode || to}`}
+            badge="Indoor"
+            map={toMap}
+            onOpen={() => openMap(toMap, `${toLocation?.rawCode || to}`)}
+            goalMarker={toMarker}
+            goalLabel={toLocation?.rawCode || to}
+            description={
+              toMap
+                ? `Find room ${toLocation?.rawCode || to
+                } on this floor map.`
+                : `Missing map for building ${toLocation?.building || "-"
+                } floor ${toLocation?.floor ?? "-"}.`
+            }
+          />
         )}
 
         {fromLocation && toLocation && (
@@ -224,6 +245,54 @@ export default function MapScreen() {
         onClose={() => setModalMap(null)}
       />
     </SafeAreaView>
+  );
+}
+
+function CampusOverviewStep({
+  number,
+  title,
+  image,
+  fromLocation,
+  toLocation,
+  description,
+}: {
+  number: string;
+  title: string;
+  image: any;
+  fromLocation: RoomLocation | null;
+  toLocation: RoomLocation | null;
+  description: string;
+}) {
+  return (
+    <View style={styles.stepCard}>
+      <View style={styles.stepHeader}>
+        <Text style={styles.stepTitle}>
+          {number}. {title}
+        </Text>
+
+        <Text style={styles.badge}>Campus</Text>
+      </View>
+
+      <View style={styles.mapBox}>
+        <Image source={image} style={styles.mapImage} resizeMode="contain" />
+
+        {fromLocation && toLocation && (
+          <>
+            <View style={[styles.overviewMarker, styles.startOverviewMarker]}>
+              <Text style={styles.overviewMarkerText}>S</Text>
+            </View>
+
+            <View style={styles.overviewRoute} />
+
+            <View style={[styles.overviewMarker, styles.goalOverviewMarker]}>
+              <Text style={styles.overviewMarkerText}>G</Text>
+            </View>
+          </>
+        )}
+      </View>
+
+      <Text style={styles.stepText}>{description}</Text>
+    </View>
   );
 }
 
@@ -258,6 +327,7 @@ function MapStep({
         <Text style={styles.stepTitle}>
           {number}. {title}
         </Text>
+
         <Text style={styles.badge}>{badge}</Text>
       </View>
 
@@ -270,7 +340,11 @@ function MapStep({
           <MapComponent width="100%" height="100%" />
 
           {startMarker && (
-            <Pin marker={startMarker} label={startLabel || "START"} type="start" />
+            <Pin
+              marker={startMarker}
+              label={startLabel || "START"}
+              type="start"
+            />
           )}
 
           {goalMarker && (
@@ -283,7 +357,9 @@ function MapStep({
         <View style={styles.emptyCard}>
           <Ionicons name="map-outline" size={32} color={colors.softMuted} />
           <Text style={styles.emptyTitle}>No floor map found</Text>
-          <Text style={styles.emptyText}>This SVG floor map is not added yet.</Text>
+          <Text style={styles.emptyText}>
+            This floor map is not added yet.
+          </Text>
         </View>
       )}
 
@@ -399,7 +475,12 @@ function MapModal({
   );
 }
 
-function RoomInput(props: {
+function RoomInput({
+  label,
+  value,
+  onChangeText,
+  icon,
+}: {
   label: string;
   value: string;
   onChangeText: (value: string) => void;
@@ -407,12 +488,14 @@ function RoomInput(props: {
 }) {
   return (
     <View style={styles.inputGroup}>
-      <Text style={styles.inputLabel}>{props.label}</Text>
+      <Text style={styles.inputLabel}>{label}</Text>
+
       <View style={styles.inputBox}>
-        <Ionicons name={props.icon} size={20} color={colors.blue} />
+        <Ionicons name={icon} size={20} color={colors.blue} />
+
         <TextInput
-          value={props.value}
-          onChangeText={props.onChangeText}
+          value={value}
+          onChangeText={onChangeText}
           autoCapitalize="characters"
           placeholder="MF105"
           placeholderTextColor={colors.softMuted}
@@ -433,7 +516,9 @@ function LocationCard({
   return (
     <View style={styles.locationCard}>
       <Text style={styles.locationTitle}>{title}</Text>
+
       <Text style={styles.locationCode}>{location.rawCode}</Text>
+
       <Text style={styles.locationMeta}>
         {location.campusName} · Building {location.building || "-"} · Floor{" "}
         {location.floor ?? "-"}
@@ -450,8 +535,16 @@ function formatLevel(level: string) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 18 },
-  content: { paddingBottom: 130 },
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+    paddingHorizontal: 18,
+  },
+
+  content: {
+    paddingBottom: 130,
+  },
+
   title: {
     fontSize: 32,
     fontWeight: "900",
@@ -459,6 +552,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     marginBottom: 16,
   },
+
   searchCard: {
     backgroundColor: colors.card,
     borderRadius: radius.xl,
@@ -466,7 +560,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E5E7EB",
   },
-  inputGroup: { marginBottom: 14 },
+
+  inputGroup: {
+    marginBottom: 14,
+  },
+
   inputLabel: {
     fontSize: 12,
     fontWeight: "900",
@@ -474,6 +572,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     marginBottom: 8,
   },
+
   inputBox: {
     height: 52,
     borderRadius: radius.lg,
@@ -485,7 +584,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     gap: 10,
   },
-  input: { flex: 1, fontSize: 17, fontWeight: "800", color: colors.text },
+
+  input: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: "800",
+    color: colors.text,
+  },
+
   button: {
     height: 52,
     backgroundColor: colors.primary,
@@ -495,17 +601,43 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
   },
-  buttonText: { color: "#FFFFFF", fontWeight: "900", fontSize: 16 },
-  error: { color: colors.red, fontWeight: "800", marginTop: 12 },
+
+  buttonText: {
+    color: "#FFFFFF",
+    fontWeight: "900",
+    fontSize: 16,
+  },
+
+  error: {
+    color: colors.red,
+    fontWeight: "800",
+    marginTop: 12,
+  },
+
   summaryCard: {
     backgroundColor: colors.primary,
     borderRadius: radius.xl,
     padding: 18,
     marginTop: 16,
   },
-  summaryLabel: { color: "#CBD5E1", fontWeight: "800" },
-  summaryTime: { color: "#FFFFFF", fontSize: 36, fontWeight: "900" },
-  summaryMeta: { color: "#CBD5E1", fontWeight: "700", marginTop: 6 },
+
+  summaryLabel: {
+    color: "#CBD5E1",
+    fontWeight: "800",
+  },
+
+  summaryTime: {
+    color: "#FFFFFF",
+    fontSize: 36,
+    fontWeight: "900",
+  },
+
+  summaryMeta: {
+    color: "#CBD5E1",
+    fontWeight: "700",
+    marginTop: 6,
+  },
+
   googleCard: {
     backgroundColor: "#EFF6FF",
     borderRadius: radius.xl,
@@ -517,18 +649,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#BFDBFE",
   },
-  googleTitle: { color: colors.text, fontSize: 16, fontWeight: "900" },
-  googleText: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  routeCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    padding: 16,
-    marginTop: 16,
+
+  googleTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "900",
   },
-  routeTitle: { color: colors.text, fontSize: 18, fontWeight: "900" },
-  routeText: { color: colors.muted, marginTop: 6, lineHeight: 20 },
+
+  googleText: {
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+
   stepCard: {
     backgroundColor: colors.card,
     borderRadius: radius.xl,
@@ -537,6 +670,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginTop: 18,
   },
+
   stepHeader: {
     padding: 16,
     flexDirection: "row",
@@ -544,7 +678,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#E5E7EB",
   },
-  stepTitle: { color: colors.text, fontSize: 18, fontWeight: "900", flex: 1 },
+
+  stepTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "900",
+    flex: 1,
+  },
+
   badge: {
     backgroundColor: "#DBEAFE",
     color: colors.blue,
@@ -555,11 +696,57 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     overflow: "hidden",
   },
+
   mapBox: {
     height: 300,
     backgroundColor: "#F8FAFC",
     position: "relative",
   },
+
+  mapImage: {
+    width: "100%",
+    height: "100%",
+  },
+
+  overviewMarker: {
+    position: "absolute",
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderColor: "#FFFFFF",
+  },
+
+  startOverviewMarker: {
+    left: "28%",
+    top: "55%",
+    backgroundColor: "#EF4444",
+  },
+
+  goalOverviewMarker: {
+    right: "28%",
+    top: "35%",
+    backgroundColor: colors.blue,
+  },
+
+  overviewMarkerText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "900",
+  },
+
+  overviewRoute: {
+    position: "absolute",
+    left: "34%",
+    right: "34%",
+    top: "50%",
+    borderTopWidth: 3,
+    borderStyle: "dashed",
+    borderColor: colors.blue,
+  },
+
   pin: {
     position: "absolute",
     width: 30,
@@ -572,9 +759,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  startPin: { backgroundColor: "#EF4444" },
-  goalPin: { backgroundColor: colors.blue },
-  pinText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900" },
+
+  startPin: {
+    backgroundColor: "#EF4444",
+  },
+
+  goalPin: {
+    backgroundColor: colors.blue,
+  },
+
+  pinText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "900",
+  },
+
   pinLabel: {
     position: "absolute",
     backgroundColor: "#FFFFFF",
@@ -584,7 +783,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E5E7EB",
   },
-  pinLabelText: { color: colors.text, fontSize: 10, fontWeight: "900" },
+
+  pinLabelText: {
+    color: colors.text,
+    fontSize: 10,
+    fontWeight: "900",
+  },
+
   dashedRoute: {
     position: "absolute",
     left: "28%",
@@ -594,25 +799,55 @@ const styles = StyleSheet.create({
     borderStyle: "dashed",
     borderColor: colors.blue,
   },
+
   emptyCard: {
     height: 260,
     alignItems: "center",
     justifyContent: "center",
     padding: 20,
   },
+
   emptyTitle: {
     color: colors.text,
     fontSize: 18,
     fontWeight: "900",
     marginTop: 10,
   },
-  emptyText: { color: colors.muted, textAlign: "center", marginTop: 6 },
+
+  emptyText: {
+    color: colors.muted,
+    textAlign: "center",
+    marginTop: 6,
+  },
+
   stepText: {
     color: colors.muted,
     fontSize: 15,
     lineHeight: 22,
     padding: 16,
   },
+
+  routeCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    padding: 16,
+    marginTop: 16,
+  },
+
+  routeTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "900",
+  },
+
+  routeText: {
+    color: colors.muted,
+    marginTop: 6,
+    lineHeight: 20,
+  },
+
   sectionTitle: {
     color: colors.text,
     fontSize: 20,
@@ -620,6 +855,7 @@ const styles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 12,
   },
+
   locationCard: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -628,20 +864,32 @@ const styles = StyleSheet.create({
     borderColor: "#E5E7EB",
     marginBottom: 12,
   },
+
   locationTitle: {
     color: colors.muted,
     fontSize: 12,
     fontWeight: "900",
     textTransform: "uppercase",
   },
+
   locationCode: {
     color: colors.text,
     fontSize: 22,
     fontWeight: "900",
     marginTop: 8,
   },
-  locationMeta: { color: colors.muted, marginTop: 4, fontWeight: "700" },
-  modalScreen: { flex: 1, backgroundColor: "#020617" },
+
+  locationMeta: {
+    color: colors.muted,
+    marginTop: 4,
+    fontWeight: "700",
+  },
+
+  modalScreen: {
+    flex: 1,
+    backgroundColor: "#020617",
+  },
+
   modalHeader: {
     paddingTop: 60,
     paddingHorizontal: 18,
@@ -649,13 +897,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
-  modalTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "900" },
+
+  modalTitle: {
+    color: "#FFFFFF",
+    fontSize: 20,
+    fontWeight: "900",
+  },
+
   zoomControls: {
     flexDirection: "row",
     gap: 12,
     paddingHorizontal: 18,
     marginBottom: 10,
   },
+
   zoomButton: {
     width: 42,
     height: 42,
@@ -664,15 +919,33 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  zoomText: { color: colors.text, fontSize: 24, fontWeight: "900" },
+
+  zoomText: {
+    color: colors.text,
+    fontSize: 24,
+    fontWeight: "900",
+  },
+
   modalScrollContent: {
     alignItems: "center",
     justifyContent: "center",
     padding: 20,
   },
+
   modalMapWrap: {
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
     overflow: "hidden",
+  },
+  openButton: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: radius.full,
+  },
+
+  openButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "900",
   },
 });

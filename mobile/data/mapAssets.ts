@@ -157,7 +157,6 @@ export function getRoomMarker(location?: RoomLocation | null) {
     const building = location.building?.toUpperCase() || "";
     const floor = location.floor;
 
-    // AR002, AR2, AR012, AR12 all normalize to 2 / 12.
     if (campus === "AR" && building !== "J" && !building.includes("REMPART")) {
         return approximateMarker(n);
     }
