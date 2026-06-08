@@ -1,39 +1,58 @@
-import * as Linking from "expo-linking";
 import * as Location from "expo-location";
 import { RoomLocation } from "../types/campus";
 
-const CAMPUS_COORDINATES: Record<
-  string,
-  { name: string; lat: number; lng: number }
-> = {
+const TOULOUSE_CENTER = {
+  lat: 43.6047,
+  lng: 1.4442,
+};
+
+const CAMPUS_DESTINATIONS: Record<string, { query: string; lat: number; lng: number }> = {
   M: {
-    name: "Manufacture des Tabacs",
+    query: "Manufacture des Tabacs, 21 Allée de Brienne, 31000 Toulouse",
     lat: 43.603,
     lng: 1.4296,
   },
   AR: {
-    name: "Arsenal",
+    query: "Université Toulouse Capitole Arsenal, 2 Rue du Doyen Gabriel Marty, 31000 Toulouse",
     lat: 43.597,
     lng: 1.4438,
   },
   AF: {
-    name: "Anciennes Facultés",
+    query: "Anciennes Facultés Université Toulouse Capitole, Rue des Puits Creusés, 31000 Toulouse",
     lat: 43.598,
     lng: 1.443,
   },
 };
 
-export async function openGoogleMapsRoute(params: {
+function getCampus(code?: string | null) {
+  if (!code) return null;
+  return CAMPUS_DESTINATIONS[code.toUpperCase()] || null;
+}
+
+function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+
+  const lat1 = (a.lat * Math.PI) / 180;
+  const lat2 = (b.lat * Math.PI) / 180;
+
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.sin(dLng / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
+
+  return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+
+export async function buildGoogleMapsUrl(params: {
   fromLocation?: RoomLocation | null;
   toLocation?: RoomLocation | null;
   useCurrentLocation?: boolean;
 }) {
   const { fromLocation, toLocation, useCurrentLocation } = params;
 
-  if (!toLocation?.campusCode) return;
-
-  const destination = CAMPUS_COORDINATES[toLocation.campusCode];
-  if (!destination) return;
+  const destinationCampus = getCampus(toLocation?.campusCode);
+  if (!destinationCampus) return null;
 
   let origin = "";
 
@@ -42,24 +61,30 @@ export async function openGoogleMapsRoute(params: {
 
     if (status === "granted") {
       const current = await Location.getCurrentPositionAsync({});
-      origin = `${current.coords.latitude},${current.coords.longitude}`;
+
+      const currentCoords = {
+        lat: current.coords.latitude,
+        lng: current.coords.longitude,
+      };
+
+      const isNearToulouse = distanceKm(currentCoords, TOULOUSE_CENTER) < 50;
+
+      if (isNearToulouse) {
+        origin = `${currentCoords.lat},${currentCoords.lng}`;
+      }
     }
   }
 
-  if (!origin && fromLocation?.campusCode) {
-    const fromCampus = CAMPUS_COORDINATES[fromLocation.campusCode];
-    if (fromCampus) {
-      origin = `${fromCampus.lat},${fromCampus.lng}`;
-    }
+  if (!origin) {
+    const originCampus = getCampus(fromLocation?.campusCode);
+    if (originCampus) origin = originCampus.query;
   }
-
-  const destinationValue = `${destination.lat},${destination.lng}`;
 
   const url =
-    `https://www.google.com/maps/dir/?api=1` +
+    "https://www.google.com/maps/dir/?api=1" +
     `&origin=${encodeURIComponent(origin)}` +
-    `&destination=${encodeURIComponent(destinationValue)}` +
-    `&travelmode=walking`;
+    `&destination=${encodeURIComponent(destinationCampus.query)}` +
+    "&travelmode=walking";
 
-  await Linking.openURL(url);
+  return url;
 }

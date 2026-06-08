@@ -26,7 +26,8 @@ import { getRouteEstimate, resolveRoom } from "../../services/api";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { RoomLocation, WalkEstimate } from "../../types/campus";
-import { openGoogleMapsRoute } from "../../utils/googleMaps";
+import { WebView } from "react-native-webview";
+import { buildGoogleMapsUrl } from "../../utils/googleMaps";
 
 export default function MapScreen() {
   const [from, setFrom] = useState("MF105");
@@ -43,6 +44,8 @@ export default function MapScreen() {
   const [modalTitle, setModalTitle] = useState("");
   const [zoom, setZoom] = useState(1);
 
+  const [googleMapsUrl, setGoogleMapsUrl] = useState<string | null>(null);
+
   async function handleFindRoute() {
     try {
       setLoading(true);
@@ -57,6 +60,23 @@ export default function MapScreen() {
       setFromLocation(fromResult);
       setToLocation(toResult);
       setRoute(routeResult);
+
+      const isCrossCampus =
+        fromResult.recognized &&
+        toResult.recognized &&
+        fromResult.campusCode !== toResult.campusCode;
+
+      if (isCrossCampus) {
+        const url = await buildGoogleMapsUrl({
+          fromLocation: fromResult,
+          toLocation: toResult,
+          useCurrentLocation: true,
+        });
+
+        setGoogleMapsUrl(url);
+      } else {
+        setGoogleMapsUrl(null);
+      }
 
       if (!fromResult.recognized || !toResult.recognized) {
         setError("One or both room codes could not be recognized.");
@@ -86,7 +106,6 @@ export default function MapScreen() {
 
   const fromMap = getFloorMapFromLocation(fromLocation);
   const toMap = getFloorMapFromLocation(toLocation);
-
   const campusOverviewMap = getCampusOverviewMap(toLocation || fromLocation);
 
   const fromMarker = getRoomMarker(fromLocation);
@@ -149,83 +168,85 @@ export default function MapScreen() {
           </View>
         )}
 
-        {needsGoogleMaps && (
-          <View style={styles.googleCard}>
-            <Ionicons name="map-outline" size={24} color={colors.blue} />
+        {needsGoogleMaps ? (
+          <>
+            {googleMapsUrl && (
+              <View style={styles.stepCard}>
+                <View style={styles.stepHeader}>
+                  <Text style={styles.stepTitle}>1. Google Maps Route</Text>
+                  <Text style={styles.badge}>Outdoor</Text>
+                </View>
 
-            <View style={{ flex: 1 }}>
-              <Text style={styles.googleTitle}>Google Maps route</Text>
-              <Text style={styles.googleText}>
-                Open walking directions from your current location or from the origin campus. Then follow the floor map.
-              </Text>
-            </View>
+                <View style={styles.googleMapBox}>
+                  <WebView source={{ uri: googleMapsUrl }} />
+                </View>
 
-            <TouchableOpacity
-              style={styles.openButton}
-              onPress={() =>
-                openGoogleMapsRoute({
-                  fromLocation,
-                  toLocation,
-                  useCurrentLocation: true,
-                })
+                <Text style={styles.stepText}>
+                  Use this walking route to reach the destination campus, then follow the
+                  indoor floor map below.
+                </Text>
+              </View>
+            )}
+
+            <MapStep
+              number="2"
+              title={`Floor map · ${toLocation?.rawCode || to}`}
+              badge="Indoor"
+              map={toMap}
+              onOpen={() => openMap(toMap, `${toLocation?.rawCode || to}`)}
+              goalMarker={toMarker}
+              goalLabel={toLocation?.rawCode || to}
+              description={
+                toMap
+                  ? `After arriving at ${toLocation?.campusName}, find room ${toLocation?.rawCode || to
+                  } on this floor map.`
+                  : `Missing map for building ${toLocation?.building || "-"
+                  } floor ${toLocation?.floor ?? "-"}.`
               }
-            >
-              <Text style={styles.openButtonText}>Open</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {sameCampus && (
-          <CampusOverviewStep
-            number="1"
-            title="Campus overview"
-            image={campusOverviewMap}
-            fromLocation={fromLocation}
-            toLocation={toLocation}
-            description={
-              sameBuilding
-                ? `Both rooms are inside building ${toLocation?.building || "-"
-                }.`
-                : `Move from building ${fromLocation?.building || "-"
-                } to building ${toLocation?.building || "-"} inside ${toLocation?.campusName || "campus"
-                }.`
-            }
-          />
-        )}
-
-        {sameBuilding ? (
-          <MapStep
-            number={sameCampus ? "2" : "1"}
-            title={`Floor · ${toLocation?.rawCode || to}`}
-            badge="Indoor"
-            map={toMap || fromMap}
-            onOpen={() =>
-              openMap(toMap || fromMap, `${toLocation?.rawCode || to}`)
-            }
-            startMarker={fromMarker}
-            goalMarker={toMarker}
-            startLabel={fromLocation?.rawCode || from}
-            goalLabel={toLocation?.rawCode || to}
-            description={`Walk inside the same building to room ${toLocation?.rawCode || to
-              }.`}
-          />
+            />
+          </>
         ) : (
-          <MapStep
-            number={sameCampus ? "2" : "1"}
-            title={`Floor map · ${toLocation?.rawCode || to}`}
-            badge="Indoor"
-            map={toMap}
-            onOpen={() => openMap(toMap, `${toLocation?.rawCode || to}`)}
-            goalMarker={toMarker}
-            goalLabel={toLocation?.rawCode || to}
-            description={
-              toMap
-                ? `Find room ${toLocation?.rawCode || to
-                } on this floor map.`
-                : `Missing map for building ${toLocation?.building || "-"
-                } floor ${toLocation?.floor ?? "-"}.`
-            }
-          />
+          <>
+            {sameCampus && !sameBuilding && (
+              <CampusOverviewStep
+                number="1"
+                title="Campus overview"
+                image={campusOverviewMap}
+                fromLocation={fromLocation}
+                toLocation={toLocation}
+                description={`Move from building ${fromLocation?.building || "-"
+                  } to building ${toLocation?.building || "-"} inside ${toLocation?.campusName || "campus"
+                  }.`}
+              />
+            )}
+
+            <MapStep
+              number={sameCampus && !sameBuilding ? "2" : "1"}
+              title={`Floor map· ${toLocation?.rawCode || to}`}
+              badge="Indoor"
+              map={sameBuilding ? toMap || fromMap : toMap}
+              onOpen={() =>
+                openMap(
+                  sameBuilding ? toMap || fromMap : toMap,
+                  `${toLocation?.rawCode || to}`
+                )
+              }
+              startMarker={sameBuilding ? fromMarker : undefined}
+              goalMarker={toMarker}
+              startLabel={fromLocation?.rawCode || from}
+              goalLabel={toLocation?.rawCode || to}
+              description={
+                sameBuilding
+                  ? `Walk inside the same building to room ${toLocation?.rawCode || to
+                  }.`
+                  : toMap
+                    ? `Find room ${toLocation?.rawCode || to
+                    } on this floor map.`
+                    : `Missing map for building ${toLocation?.building || "-"
+                    } floor ${toLocation?.floor ?? "-"}.`
+              }
+            />
+          </>
         )}
 
         {fromLocation && toLocation && (
@@ -245,6 +266,54 @@ export default function MapScreen() {
         onClose={() => setModalMap(null)}
       />
     </SafeAreaView>
+  );
+}
+
+function GoogleRouteStep({
+  number,
+  fromLocation,
+  toLocation,
+}: {
+  number: string;
+  fromLocation: RoomLocation | null;
+  toLocation: RoomLocation | null;
+}) {
+  return (
+    <View style={styles.stepCard}>
+      <View style={styles.stepHeader}>
+        <Text style={styles.stepTitle}>{number}. Google Maps route</Text>
+        <Text style={styles.badge}>Outdoor</Text>
+      </View>
+
+      <View style={styles.googleStepBody}>
+        <View style={styles.googleIconCircle}>
+          <Ionicons name="navigate" size={34} color="#FFFFFF" />
+        </View>
+
+        <Text style={styles.googleStepTitle}>
+          {fromLocation?.campusName || "Current location"} →{" "}
+          {toLocation?.campusName || "Destination campus"}
+        </Text>
+
+        <Text style={styles.googleStepText}>
+          Open Google Maps for this route and then follow the floor map.
+        </Text>
+
+        <TouchableOpacity
+          style={styles.openButton}
+          onPress={() =>
+            openGoogleMapsRoute({
+              fromLocation,
+              toLocation,
+              useCurrentLocation: true,
+            })
+          }
+        >
+          <Ionicons name="map-outline" size={18} color="#FFFFFF" />
+          <Text style={styles.openButtonText}>Open Google Maps</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 }
 
@@ -638,28 +707,51 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  googleCard: {
+  googleStepBody: {
+    padding: 22,
+    alignItems: "center",
     backgroundColor: "#EFF6FF",
-    borderRadius: radius.xl,
-    padding: 16,
+  },
+
+  googleIconCircle: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: colors.blue,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+
+  googleStepTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: colors.text,
+    textAlign: "center",
+  },
+
+  googleStepText: {
+    color: colors.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    marginTop: 8,
+  },
+
+  openButton: {
     marginTop: 16,
+    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: "#BFDBFE",
+    gap: 8,
   },
 
-  googleTitle: {
-    color: colors.text,
-    fontSize: 16,
+  openButtonText: {
+    color: "#FFFFFF",
     fontWeight: "900",
-  },
-
-  googleText: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18,
   },
 
   stepCard: {
@@ -827,27 +919,6 @@ const styles = StyleSheet.create({
     padding: 16,
   },
 
-  routeCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    padding: 16,
-    marginTop: 16,
-  },
-
-  routeTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "900",
-  },
-
-  routeText: {
-    color: colors.muted,
-    marginTop: 6,
-    lineHeight: 20,
-  },
-
   sectionTitle: {
     color: colors.text,
     fontSize: 20,
@@ -937,15 +1008,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     overflow: "hidden",
   },
-  openButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: radius.full,
-  },
-
-  openButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "900",
+  googleMapBox: {
+    height: 360,
+    backgroundColor: "#FFFFFF",
   },
 });
