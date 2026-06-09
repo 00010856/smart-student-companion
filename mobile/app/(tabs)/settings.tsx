@@ -18,6 +18,11 @@ import {
   HOME_ROOM_KEY,
   getHomeRoom,
   scheduleAllTimeToLeaveReminders,
+  EXAM_REMINDER_KEY,
+  EXAM_REMINDER_TIMING_KEY,
+  EXAM_REMINDER_OPTIONS,
+  getExamReminderDays,
+  scheduleAllExamReminders,
 } from "../../services/notificationService";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
@@ -35,6 +40,8 @@ export default function SettingsScreen() {
   const [reminderMinutes, setReminderMinutes] = useState(15);
   const [timeToLeaveEnabled, setTimeToLeaveEnabled] = useState(true);
   const [homeRoom, setHomeRoom] = useState("");
+  const [examReminderEnabled, setExamReminderEnabled] = useState(true);
+  const [examReminderDays, setExamReminderDays] = useState(1);
 
   // Load persisted preferences on mount
   useEffect(() => {
@@ -46,6 +53,10 @@ export default function SettingsScreen() {
       if (val !== null) setTimeToLeaveEnabled(val !== "false");
     });
     getHomeRoom().then(setHomeRoom);
+    AsyncStorage.getItem(EXAM_REMINDER_KEY).then((val) => {
+      if (val !== null) setExamReminderEnabled(val !== "false");
+    });
+    getExamReminderDays().then(setExamReminderDays);
   }, []);
 
   async function handleTimingChange(minutes: number) {
@@ -79,6 +90,16 @@ export default function SettingsScreen() {
   async function handleHomeRoomChange(value: string) {
     setHomeRoom(value);
     await AsyncStorage.setItem(HOME_ROOM_KEY, value.trim().toUpperCase());
+  }
+
+  async function handleExamReminderToggle(value: boolean) {
+    setExamReminderEnabled(value);
+    await AsyncStorage.setItem(EXAM_REMINDER_KEY, String(value));
+  }
+
+  async function handleExamReminderDaysChange(days: number) {
+    setExamReminderDays(days);
+    await AsyncStorage.setItem(EXAM_REMINDER_TIMING_KEY, String(days));
   }
 
   return (
@@ -146,6 +167,21 @@ export default function SettingsScreen() {
               />
             </View>
           </View>
+        )}
+
+        <SettingRow
+          icon="school-outline"
+          title="Exam reminders"
+          subtitle="Get notified before upcoming exams"
+          value={examReminderEnabled}
+          onToggle={handleExamReminderToggle}
+        />
+
+        {examReminderEnabled && (
+          <ExamReminderTimingRow
+            selected={examReminderDays}
+            onSelect={handleExamReminderDaysChange}
+          />
         )}
 
         <SettingRow
@@ -226,6 +262,39 @@ function SettingRow({
   );
 }
 
+function ExamReminderTimingRow({
+  selected,
+  onSelect,
+}: {
+  selected: number;
+  onSelect: (days: number) => void;
+}) {
+  const labels: Record<number, string> = { 1: "1 day", 3: "3 days", 7: "1 week" };
+  return (
+    <View style={styles.timingCard}>
+      <View style={styles.settingIcon}>
+        <Ionicons name="calendar-outline" size={22} color={colors.blue} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.settingTitle}>Remind me before exam</Text>
+        <View style={styles.timingOptions}>
+          {EXAM_REMINDER_OPTIONS.map((days) => (
+            <TouchableOpacity
+              key={days}
+              style={[styles.timingChip, selected === days && styles.timingChipActive]}
+              onPress={() => onSelect(days)}
+            >
+              <Text style={[styles.timingChipText, selected === days && styles.timingChipTextActive]}>
+                {labels[days]}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function ReminderTimingRow({
   selected,
   onSelect,
@@ -273,6 +342,7 @@ export async function rescheduleIfEnabled(events: EventItem[]) {
   if (val !== "false") {
     await scheduleAllReminders(events);
     scheduleAllTimeToLeaveReminders(events);
+    scheduleAllExamReminders(events);
   }
 }
 
