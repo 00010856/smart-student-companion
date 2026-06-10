@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,15 +15,19 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import AppHeader from "../../components/AppHeader";
 import {
-  getCampusMap,
+  getCampusOverviewMap,
   getFloorMapFromLocation,
+  getRoomMarker,
   isSameBuilding,
   isSameCampus,
+  SvgMapComponent,
 } from "../../data/mapAssets";
 import { getRouteEstimate, resolveRoom } from "../../services/api";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { RoomLocation, WalkEstimate } from "../../types/campus";
+import { WebView } from "react-native-webview";
+import { buildGoogleMapsUrl } from "../../utils/googleMaps";
 
 export default function MapScreen() {
   const [from, setFrom] = useState("MF105");
@@ -34,6 +39,12 @@ export default function MapScreen() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const [modalMap, setModalMap] = useState<SvgMapComponent | null>(null);
+  const [modalTitle, setModalTitle] = useState("");
+  const [zoom, setZoom] = useState(1);
+
+  const [googleMapsUrl, setGoogleMapsUrl] = useState<string | null>(null);
 
   async function handleFindRoute() {
     try {
@@ -50,11 +61,26 @@ export default function MapScreen() {
       setToLocation(toResult);
       setRoute(routeResult);
 
-      if (!fromResult.recognized || !toResult.recognized) {
-        setError("One or both room codes could not be recognized.");
+      const isCrossCampus =
+        fromResult.recognized &&
+        toResult.recognized &&
+        fromResult.campusCode !== toResult.campusCode;
+
+      if (isCrossCampus) {
+        const url = await buildGoogleMapsUrl({
+          fromLocation: fromResult,
+          toLocation: toResult,
+          useCurrentLocation: true,
+        });
+
+        setGoogleMapsUrl(url);
+      } else {
+        setGoogleMapsUrl(null);
       }
 
-      if (routeResult.totalMinutes === null) {
+      if (!fromResult.recognized || !toResult.recognized) {
+        setError("One or both room codes could not be recognized.");
+      } else if (routeResult.totalMinutes === null) {
         setError(routeResult.note || "Could not estimate this route.");
       }
     } catch {
@@ -70,6 +96,7 @@ export default function MapScreen() {
 
   const sameCampus = isSameCampus(fromLocation, toLocation);
   const sameBuilding = isSameBuilding(fromLocation, toLocation);
+
   const needsGoogleMaps =
     !!fromLocation &&
     !!toLocation &&
@@ -77,8 +104,19 @@ export default function MapScreen() {
     toLocation.recognized &&
     !sameCampus;
 
-  const campusMap = getCampusMap(toLocation);
-  const floorMap = getFloorMapFromLocation(toLocation);
+  const fromMap = getFloorMapFromLocation(fromLocation);
+  const toMap = getFloorMapFromLocation(toLocation);
+  const campusOverviewMap = getCampusOverviewMap(toLocation || fromLocation);
+
+  const fromMarker = getRoomMarker(fromLocation);
+  const toMarker = getRoomMarker(toLocation);
+
+  function openMap(map: SvgMapComponent | null, title: string) {
+    if (!map) return;
+    setZoom(1);
+    setModalMap(() => map);
+    setModalTitle(title);
+  }
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -119,157 +157,390 @@ export default function MapScreen() {
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        {route && route.totalMinutes !== null && (
+        {route?.totalMinutes !== null && route && (
           <View style={styles.summaryCard}>
-            <View style={styles.summaryTop}>
-              <View>
-                <Text style={styles.summaryLabel}>Estimated walk</Text>
-                <Text style={styles.summaryTime}>{route.totalMinutes} min</Text>
-              </View>
-
-              <View style={styles.summaryIcon}>
-                <Ionicons name="walk" size={28} color="#FFFFFF" />
-              </View>
-            </View>
-
-            <View style={styles.summaryRows}>
-              <SummaryRow
-                icon="git-branch-outline"
-                label="Route type"
-                value={formatLevel(route.level)}
-              />
-              <SummaryRow
-                icon="business-outline"
-                label="Campus / corridor"
-                value={`${route.horizontalMinutes} min`}
-              />
-              <SummaryRow
-                icon="swap-vertical-outline"
-                label="Floors"
-                value={`${route.verticalMinutes} min`}
-              />
-            </View>
+            <Text style={styles.summaryLabel}>Estimated walk</Text>
+            <Text style={styles.summaryTime}>{route.totalMinutes} min</Text>
+            <Text style={styles.summaryMeta}>
+              {formatLevel(route.level)} · {route.horizontalMinutes} min
+              corridor · {route.verticalMinutes} min floors
+            </Text>
           </View>
         )}
 
-        {needsGoogleMaps && (
-          <View style={styles.googleCard}>
-            <View style={styles.googleIcon}>
-              <Ionicons name="map-outline" size={24} color="#FFFFFF" />
-            </View>
-
-            <View style={{ flex: 1 }}>
-              <Text style={styles.googleTitle}>Outdoor route needed</Text>
-              <Text style={styles.googleText}>
-                This route goes between campuses. Use Google Maps first, then
-                follow the indoor floor map.
-              </Text>
-            </View>
-
-            <TouchableOpacity style={styles.smallButton}>
-              <Text style={styles.smallButtonText}>Open</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        <RouteStep
-          number="1"
-          title={
-            needsGoogleMaps
-              ? "Google Maps route"
-              : sameBuilding
-              ? "Inside the same building"
-              : "Campus level route"
-          }
-          badge={needsGoogleMaps ? "Outdoor" : "Campus"}
-        >
-          <View style={styles.mapBox}>
-            <Image source={campusMap} style={styles.mapImage} resizeMode="contain" />
-
-            {!needsGoogleMaps && fromLocation && toLocation && (
-              <>
-                <View style={[styles.point, styles.startPoint]}>
-                  <Text style={styles.pointText}>S</Text>
+        {needsGoogleMaps ? (
+          <>
+            {googleMapsUrl && (
+              <View style={styles.stepCard}>
+                <View style={styles.stepHeader}>
+                  <Text style={styles.stepTitle}>1. Google Maps Route</Text>
+                  <Text style={styles.badge}>Outdoor</Text>
                 </View>
 
-                <View style={[styles.point, styles.endPoint]}>
-                  <Text style={styles.pointText}>G</Text>
+                <View style={styles.googleMapBox}>
+                  <WebView source={{ uri: googleMapsUrl }} />
                 </View>
 
-                <View style={styles.dashedLine} />
-              </>
-            )}
-          </View>
-
-          <Text style={styles.stepText}>
-            {needsGoogleMaps
-              ? `${fromLocation?.campusName} → ${toLocation?.campusName}`
-              : sameBuilding
-              ? `Both rooms are in building ${toLocation?.building}. Use the floor map below.`
-              : `Move from building ${fromLocation?.building || "-"} to building ${
-                  toLocation?.building || "-"
-                } inside ${toLocation?.campusName || "campus"}.`}
-          </Text>
-        </RouteStep>
-
-        <RouteStep
-          number="2"
-          title={
-            toLocation?.recognized
-              ? `Building ${toLocation.building || "-"} · Floor ${
-                  toLocation.floor ?? "-"
-                }`
-              : "Destination floor"
-          }
-          badge="Indoor"
-        >
-          {floorMap ? (
-            <View style={styles.mapBox}>
-              <Image
-                source={floorMap}
-                style={styles.mapImage}
-                resizeMode="contain"
-              />
-
-              <View style={styles.roomMarker}>
-                <Ionicons name="location" size={18} color="#FFFFFF" />
-              </View>
-
-              <View style={styles.roomLabel}>
-                <Text style={styles.roomLabelText}>
-                  GOAL: {toLocation?.rawCode || to}
+                <Text style={styles.stepText}>
+                  Use this walking route to reach the destination campus, then follow the
+                  indoor floor map below.
                 </Text>
               </View>
-            </View>
-          ) : (
-            <View style={styles.emptyCard}>
-              <Ionicons name="map-outline" size={32} color={colors.softMuted} />
-              <Text style={styles.emptyTitle}>No floor map found</Text>
-              <Text style={styles.emptyText}>
-                This building/floor image is not added yet.
-              </Text>
-            </View>
-          )}
+            )}
 
-          <Text style={styles.stepText}>
-            {floorMap
-              ? `Find room ${toLocation?.rawCode || to} on this floor map.`
-              : `Missing map for building ${toLocation?.building || "-"} floor ${
-                  toLocation?.floor ?? "-"
-                }.`}
-          </Text>
-        </RouteStep>
+            <MapStep
+              number="2"
+              title={`Floor map · ${toLocation?.rawCode || to}`}
+              badge="Indoor"
+              map={toMap}
+              onOpen={() => openMap(toMap, `${toLocation?.rawCode || to}`)}
+              goalMarker={toMarker}
+              goalLabel={toLocation?.rawCode || to}
+              description={
+                toMap
+                  ? `After arriving at ${toLocation?.campusName}, find room ${toLocation?.rawCode || to
+                  } on this floor map.`
+                  : `Missing map for building ${toLocation?.building || "-"
+                  } floor ${toLocation?.floor ?? "-"}.`
+              }
+            />
+          </>
+        ) : (
+          <>
+            {sameCampus && !sameBuilding && (
+              <CampusOverviewStep
+                number="1"
+                title="Campus overview"
+                image={campusOverviewMap}
+                fromLocation={fromLocation}
+                toLocation={toLocation}
+                description={`Move from building ${fromLocation?.building || "-"
+                  } to building ${toLocation?.building || "-"} inside ${toLocation?.campusName || "campus"
+                  }.`}
+              />
+            )}
+
+            <MapStep
+              number={sameCampus && !sameBuilding ? "2" : "1"}
+              title={`Floor map· ${toLocation?.rawCode || to}`}
+              badge="Indoor"
+              map={sameBuilding ? toMap || fromMap : toMap}
+              onOpen={() =>
+                openMap(
+                  sameBuilding ? toMap || fromMap : toMap,
+                  `${toLocation?.rawCode || to}`
+                )
+              }
+              startMarker={sameBuilding ? fromMarker : undefined}
+              goalMarker={toMarker}
+              startLabel={fromLocation?.rawCode || from}
+              goalLabel={toLocation?.rawCode || to}
+              description={
+                sameBuilding
+                  ? `Walk inside the same building to room ${toLocation?.rawCode || to
+                  }.`
+                  : toMap
+                    ? `Find room ${toLocation?.rawCode || to
+                    } on this floor map.`
+                    : `Missing map for building ${toLocation?.building || "-"
+                    } floor ${toLocation?.floor ?? "-"}.`
+              }
+            />
+          </>
+        )}
 
         {fromLocation && toLocation && (
           <>
             <Text style={styles.sectionTitle}>Route details</Text>
-
             <LocationCard title="Origin" location={fromLocation} />
             <LocationCard title="Destination" location={toLocation} />
           </>
         )}
       </ScrollView>
+
+      <MapModal
+        title={modalTitle}
+        MapComponent={modalMap}
+        zoom={zoom}
+        setZoom={setZoom}
+        onClose={() => setModalMap(null)}
+      />
     </SafeAreaView>
+  );
+}
+
+function GoogleRouteStep({
+  number,
+  fromLocation,
+  toLocation,
+}: {
+  number: string;
+  fromLocation: RoomLocation | null;
+  toLocation: RoomLocation | null;
+}) {
+  return (
+    <View style={styles.stepCard}>
+      <View style={styles.stepHeader}>
+        <Text style={styles.stepTitle}>{number}. Google Maps route</Text>
+        <Text style={styles.badge}>Outdoor</Text>
+      </View>
+
+      <View style={styles.googleStepBody}>
+        <View style={styles.googleIconCircle}>
+          <Ionicons name="navigate" size={34} color="#FFFFFF" />
+        </View>
+
+        <Text style={styles.googleStepTitle}>
+          {fromLocation?.campusName || "Current location"} →{" "}
+          {toLocation?.campusName || "Destination campus"}
+        </Text>
+
+        <Text style={styles.googleStepText}>
+          Open Google Maps for this route and then follow the floor map.
+        </Text>
+
+        <TouchableOpacity
+          style={styles.openButton}
+          onPress={() =>
+            openGoogleMapsRoute({
+              fromLocation,
+              toLocation,
+              useCurrentLocation: true,
+            })
+          }
+        >
+          <Ionicons name="map-outline" size={18} color="#FFFFFF" />
+          <Text style={styles.openButtonText}>Open Google Maps</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function CampusOverviewStep({
+  number,
+  title,
+  image,
+  fromLocation,
+  toLocation,
+  description,
+}: {
+  number: string;
+  title: string;
+  image: any;
+  fromLocation: RoomLocation | null;
+  toLocation: RoomLocation | null;
+  description: string;
+}) {
+  return (
+    <View style={styles.stepCard}>
+      <View style={styles.stepHeader}>
+        <Text style={styles.stepTitle}>
+          {number}. {title}
+        </Text>
+
+        <Text style={styles.badge}>Campus</Text>
+      </View>
+
+      <View style={styles.mapBox}>
+        <Image source={image} style={styles.mapImage} resizeMode="contain" />
+
+        {fromLocation && toLocation && (
+          <>
+            <View style={[styles.overviewMarker, styles.startOverviewMarker]}>
+              <Text style={styles.overviewMarkerText}>S</Text>
+            </View>
+
+            <View style={styles.overviewRoute} />
+
+            <View style={[styles.overviewMarker, styles.goalOverviewMarker]}>
+              <Text style={styles.overviewMarkerText}>G</Text>
+            </View>
+          </>
+        )}
+      </View>
+
+      <Text style={styles.stepText}>{description}</Text>
+    </View>
+  );
+}
+
+function MapStep({
+  number,
+  title,
+  badge,
+  map,
+  onOpen,
+  startMarker,
+  goalMarker,
+  startLabel,
+  goalLabel,
+  description,
+}: {
+  number: string;
+  title: string;
+  badge: string;
+  map: SvgMapComponent | null;
+  onOpen: () => void;
+  startMarker?: { x: number; y: number } | null;
+  goalMarker?: { x: number; y: number } | null;
+  startLabel?: string;
+  goalLabel?: string;
+  description: string;
+}) {
+  const MapComponent = map;
+
+  return (
+    <View style={styles.stepCard}>
+      <View style={styles.stepHeader}>
+        <Text style={styles.stepTitle}>
+          {number}. {title}
+        </Text>
+
+        <Text style={styles.badge}>{badge}</Text>
+      </View>
+
+      {MapComponent ? (
+        <TouchableOpacity
+          activeOpacity={0.9}
+          style={styles.mapBox}
+          onPress={onOpen}
+        >
+          <MapComponent width="100%" height="100%" />
+
+          {startMarker && (
+            <Pin
+              marker={startMarker}
+              label={startLabel || "START"}
+              type="start"
+            />
+          )}
+
+          {goalMarker && (
+            <Pin marker={goalMarker} label={goalLabel || "GOAL"} type="goal" />
+          )}
+
+          {startMarker && goalMarker && <DashedRoute />}
+        </TouchableOpacity>
+      ) : (
+        <View style={styles.emptyCard}>
+          <Ionicons name="map-outline" size={32} color={colors.softMuted} />
+          <Text style={styles.emptyTitle}>No floor map found</Text>
+          <Text style={styles.emptyText}>
+            This floor map is not added yet.
+          </Text>
+        </View>
+      )}
+
+      <Text style={styles.stepText}>{description}</Text>
+    </View>
+  );
+}
+
+function Pin({
+  marker,
+  label,
+  type,
+}: {
+  marker: { x: number; y: number };
+  label: string;
+  type: "start" | "goal";
+}) {
+  return (
+    <>
+      <View
+        style={[
+          styles.pin,
+          type === "start" ? styles.startPin : styles.goalPin,
+          {
+            left: `${marker.x}%`,
+            top: `${marker.y}%`,
+          },
+        ]}
+      >
+        <Text style={styles.pinText}>{type === "start" ? "S" : "G"}</Text>
+      </View>
+
+      <View
+        style={[
+          styles.pinLabel,
+          {
+            left: `${Math.max(marker.x - 8, 2)}%`,
+            top: `${Math.min(marker.y + 8, 88)}%`,
+          },
+        ]}
+      >
+        <Text style={styles.pinLabelText}>{label}</Text>
+      </View>
+    </>
+  );
+}
+
+function DashedRoute() {
+  return <View style={styles.dashedRoute} />;
+}
+
+function MapModal({
+  title,
+  MapComponent,
+  zoom,
+  setZoom,
+  onClose,
+}: {
+  title: string;
+  MapComponent: SvgMapComponent | null;
+  zoom: number;
+  setZoom: (v: number) => void;
+  onClose: () => void;
+}) {
+  if (!MapComponent) return null;
+
+  return (
+    <Modal visible transparent animationType="slide">
+      <View style={styles.modalScreen}>
+        <View style={styles.modalHeader}>
+          <Text style={styles.modalTitle}>{title}</Text>
+
+          <TouchableOpacity onPress={onClose}>
+            <Ionicons name="close" size={28} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.zoomControls}>
+          <TouchableOpacity
+            style={styles.zoomButton}
+            onPress={() => setZoom(Math.max(1, zoom - 0.25))}
+          >
+            <Text style={styles.zoomText}>−</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.zoomButton}
+            onPress={() => setZoom(Math.min(3, zoom + 0.25))}
+          >
+            <Text style={styles.zoomText}>+</Text>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView
+          maximumZoomScale={3}
+          minimumZoomScale={1}
+          contentContainerStyle={styles.modalScrollContent}
+        >
+          <View
+            style={[
+              styles.modalMapWrap,
+              {
+                width: 360 * zoom,
+                height: 360 * zoom,
+              },
+            ]}
+          >
+            <MapComponent width="100%" height="100%" />
+          </View>
+        </ScrollView>
+      </View>
+    </Modal>
   );
 }
 
@@ -290,6 +561,7 @@ function RoomInput({
 
       <View style={styles.inputBox}>
         <Ionicons name={icon} size={20} color={colors.blue} />
+
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -303,49 +575,6 @@ function RoomInput({
   );
 }
 
-function RouteStep({
-  number,
-  title,
-  badge,
-  children,
-}: {
-  number: string;
-  title: string;
-  badge: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <View style={styles.stepCard}>
-      <View style={styles.stepHeader}>
-        <Text style={styles.stepTitle}>
-          {number}. {title}
-        </Text>
-        <Text style={styles.badge}>{badge}</Text>
-      </View>
-
-      {children}
-    </View>
-  );
-}
-
-function SummaryRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  value: string;
-}) {
-  return (
-    <View style={styles.summaryRow}>
-      <Ionicons name={icon} size={18} color="#CBD5E1" />
-      <Text style={styles.summaryRowLabel}>{label}</Text>
-      <Text style={styles.summaryRowValue}>{value}</Text>
-    </View>
-  );
-}
-
 function LocationCard({
   title,
   location,
@@ -355,47 +584,14 @@ function LocationCard({
 }) {
   return (
     <View style={styles.locationCard}>
-      <View style={styles.locationHeader}>
-        <Text style={styles.locationLabel}>{title}</Text>
-
-        <Text
-          style={[
-            styles.statusPill,
-            !location.recognized && styles.statusPillError,
-          ]}
-        >
-          {location.recognized ? "FOUND" : "UNKNOWN"}
-        </Text>
-      </View>
+      <Text style={styles.locationTitle}>{title}</Text>
 
       <Text style={styles.locationCode}>{location.rawCode}</Text>
-      <Text style={styles.locationMeta}>{location.campusName}</Text>
 
-      <View style={styles.metaGrid}>
-        <SmallMeta label="Campus" value={location.campusCode || "-"} />
-        <SmallMeta label="Building" value={location.building || "-"} />
-        <SmallMeta
-          label="Floor"
-          value={location.floor !== null ? String(location.floor) : "-"}
-        />
-        <SmallMeta
-          label="Room"
-          value={
-            location.roomNumber !== null ? String(location.roomNumber) : "-"
-          }
-        />
-      </View>
-
-      {location.note && <Text style={styles.note}>{location.note}</Text>}
-    </View>
-  );
-}
-
-function SmallMeta({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.smallMeta}>
-      <Text style={styles.smallLabel}>{label}</Text>
-      <Text style={styles.smallValue}>{value}</Text>
+      <Text style={styles.locationMeta}>
+        {location.campusName} · Building {location.building || "-"} · Floor{" "}
+        {location.floor ?? "-"}
+      </Text>
     </View>
   );
 }
@@ -413,9 +609,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     paddingHorizontal: 18,
   },
+
   content: {
     paddingBottom: 130,
   },
+
   title: {
     fontSize: 32,
     fontWeight: "900",
@@ -423,6 +621,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     marginBottom: 16,
   },
+
   searchCard: {
     backgroundColor: colors.card,
     borderRadius: radius.xl,
@@ -430,9 +629,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E5E7EB",
   },
+
   inputGroup: {
     marginBottom: 14,
   },
+
   inputLabel: {
     fontSize: 12,
     fontWeight: "900",
@@ -440,6 +641,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     marginBottom: 8,
   },
+
   inputBox: {
     height: 52,
     borderRadius: radius.lg,
@@ -451,12 +653,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     gap: 10,
   },
+
   input: {
     flex: 1,
     fontSize: 17,
     fontWeight: "800",
     color: colors.text,
   },
+
   button: {
     height: 52,
     backgroundColor: colors.primary,
@@ -466,102 +670,90 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
   },
+
   buttonText: {
     color: "#FFFFFF",
     fontWeight: "900",
     fontSize: 16,
   },
+
   error: {
     color: colors.red,
     fontWeight: "800",
     marginTop: 12,
   },
+
   summaryCard: {
     backgroundColor: colors.primary,
     borderRadius: radius.xl,
-    padding: 20,
+    padding: 18,
     marginTop: 16,
   },
-  summaryTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
+
   summaryLabel: {
     color: "#CBD5E1",
     fontWeight: "800",
   },
+
   summaryTime: {
     color: "#FFFFFF",
-    fontSize: 38,
+    fontSize: 36,
     fontWeight: "900",
-    marginTop: 4,
   },
-  summaryIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
+
+  summaryMeta: {
+    color: "#CBD5E1",
+    fontWeight: "700",
+    marginTop: 6,
+  },
+
+  googleStepBody: {
+    padding: 22,
+    alignItems: "center",
+    backgroundColor: "#EFF6FF",
+  },
+
+  googleIconCircle: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
     backgroundColor: colors.blue,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 14,
   },
-  summaryRows: {
-    marginTop: 18,
-    gap: 10,
+
+  googleStepTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: colors.text,
+    textAlign: "center",
   },
-  summaryRow: {
+
+  googleStepText: {
+    color: colors.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    marginTop: 8,
+  },
+
+  openButton: {
+    marginTop: 16,
+    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
-  summaryRowLabel: {
-    flex: 1,
-    color: "#CBD5E1",
-    fontWeight: "700",
-  },
-  summaryRowValue: {
+
+  openButtonText: {
     color: "#FFFFFF",
     fontWeight: "900",
   },
-  googleCard: {
-    backgroundColor: "#EFF6FF",
-    borderRadius: radius.xl,
-    padding: 16,
-    marginTop: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: "#BFDBFE",
-  },
-  googleIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.blue,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  googleTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "900",
-  },
-  googleText: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 3,
-  },
-  smallButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: radius.full,
-  },
-  smallButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "900",
-  },
+
   stepCard: {
     backgroundColor: colors.card,
     borderRadius: radius.xl,
@@ -570,20 +762,22 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginTop: 18,
   },
+
   stepHeader: {
     padding: 16,
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
     borderBottomWidth: 1,
     borderBottomColor: "#E5E7EB",
   },
+
   stepTitle: {
     color: colors.text,
     fontSize: 18,
     fontWeight: "900",
     flex: 1,
   },
+
   badge: {
     backgroundColor: "#DBEAFE",
     color: colors.blue,
@@ -594,102 +788,137 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     overflow: "hidden",
   },
+
   mapBox: {
-    height: 260,
+    height: 300,
     backgroundColor: "#F8FAFC",
     position: "relative",
   },
+
   mapImage: {
     width: "100%",
     height: "100%",
   },
-  point: {
+
+  overviewMarker: {
     position: "absolute",
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
     borderColor: "#FFFFFF",
   },
-  startPoint: {
-    left: "26%",
-    top: "50%",
-    backgroundColor: colors.red,
+
+  startOverviewMarker: {
+    left: "28%",
+    top: "55%",
+    backgroundColor: "#EF4444",
   },
-  endPoint: {
+
+  goalOverviewMarker: {
     right: "28%",
-    top: "38%",
+    top: "35%",
     backgroundColor: colors.blue,
   },
-  pointText: {
+
+  overviewMarkerText: {
     color: "#FFFFFF",
-    fontWeight: "900",
     fontSize: 12,
+    fontWeight: "900",
   },
-  dashedLine: {
+
+  overviewRoute: {
     position: "absolute",
-    left: "33%",
+    left: "34%",
     right: "34%",
-    top: "49%",
+    top: "50%",
     borderTopWidth: 3,
     borderStyle: "dashed",
     borderColor: colors.blue,
   },
-  roomMarker: {
+
+  pin: {
     position: "absolute",
-    left: "48%",
-    top: "48%",
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.blue,
+    width: 30,
+    height: 30,
+    marginLeft: -15,
+    marginTop: -15,
+    borderRadius: 15,
     borderWidth: 3,
     borderColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
   },
-  roomLabel: {
-    position: "absolute",
-    left: "38%",
-    top: "62%",
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
+
+  startPin: {
+    backgroundColor: "#EF4444",
   },
-  roomLabelText: {
-    color: colors.text,
+
+  goalPin: {
+    backgroundColor: colors.blue,
+  },
+
+  pinText: {
+    color: "#FFFFFF",
     fontSize: 11,
     fontWeight: "900",
   },
-  stepText: {
-    color: colors.muted,
-    fontSize: 15,
-    lineHeight: 22,
-    padding: 16,
+
+  pinLabel: {
+    position: "absolute",
+    backgroundColor: "#FFFFFF",
+    borderRadius: radius.full,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
   },
+
+  pinLabelText: {
+    color: colors.text,
+    fontSize: 10,
+    fontWeight: "900",
+  },
+
+  dashedRoute: {
+    position: "absolute",
+    left: "28%",
+    top: "50%",
+    width: "45%",
+    borderTopWidth: 3,
+    borderStyle: "dashed",
+    borderColor: colors.blue,
+  },
+
   emptyCard: {
-    height: 230,
+    height: 260,
     alignItems: "center",
     justifyContent: "center",
     padding: 20,
   },
+
   emptyTitle: {
     color: colors.text,
     fontSize: 18,
     fontWeight: "900",
     marginTop: 10,
   },
+
   emptyText: {
     color: colors.muted,
     textAlign: "center",
     marginTop: 6,
-    lineHeight: 20,
   },
+
+  stepText: {
+    color: colors.muted,
+    fontSize: 15,
+    lineHeight: 22,
+    padding: 16,
+  },
+
   sectionTitle: {
     color: colors.text,
     fontSize: 20,
@@ -697,6 +926,7 @@ const styles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 12,
   },
+
   locationCard: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -705,67 +935,81 @@ const styles = StyleSheet.create({
     borderColor: "#E5E7EB",
     marginBottom: 12,
   },
-  locationHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  locationLabel: {
+
+  locationTitle: {
     color: colors.muted,
     fontSize: 12,
     fontWeight: "900",
     textTransform: "uppercase",
   },
-  statusPill: {
-    backgroundColor: "#DCFCE7",
-    color: "#16A34A",
-    fontSize: 10,
-    fontWeight: "900",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-    overflow: "hidden",
-  },
-  statusPillError: {
-    backgroundColor: "#FEE2E2",
-    color: "#DC2626",
-  },
+
   locationCode: {
     color: colors.text,
     fontSize: 22,
     fontWeight: "900",
-    marginTop: 10,
+    marginTop: 8,
   },
+
   locationMeta: {
     color: colors.muted,
     marginTop: 4,
     fontWeight: "700",
   },
-  metaGrid: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 14,
-  },
-  smallMeta: {
+
+  modalScreen: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
-    borderRadius: radius.md,
-    padding: 10,
+    backgroundColor: "#020617",
   },
-  smallLabel: {
-    color: colors.softMuted,
-    fontSize: 10,
+
+  modalHeader: {
+    paddingTop: 60,
+    paddingHorizontal: 18,
+    paddingBottom: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+
+  modalTitle: {
+    color: "#FFFFFF",
+    fontSize: 20,
     fontWeight: "900",
   },
-  smallValue: {
+
+  zoomControls: {
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: 18,
+    marginBottom: 10,
+  },
+
+  zoomButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  zoomText: {
     color: colors.text,
-    fontSize: 13,
+    fontSize: 24,
     fontWeight: "900",
-    marginTop: 4,
   },
-  note: {
-    color: colors.muted,
-    marginTop: 10,
-    fontSize: 12,
-    lineHeight: 17,
+
+  modalScrollContent: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+  },
+
+  modalMapWrap: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    overflow: "hidden",
+  },
+  googleMapBox: {
+    height: 360,
+    backgroundColor: "#FFFFFF",
   },
 });

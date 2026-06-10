@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.0 0.0 1340.0 1005.0" font-family="Arial, Helvetica, sans-serif">
+<rect x="0.0" y="0.0" width="1340.0" height="1005.0" fill="#ffffff"/>
+<g transform="scale(1,2.7917)">
+<polygon points="70.0,70.0 1230.0,70.0 1230.0,310.0 70.0,310.0" fill="#cdeccd" stroke="#8fc48f" stroke-width="1"/>
+<polygon points="130.0,92.0 440.0,92.0 470.0,122.0 470.0,258.0 440.0,288.0 130.0,288.0 100.0,258.0 100.0,122.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="860.0,92.0 1170.0,92.0 1200.0,122.0 1200.0,258.0 1170.0,288.0 860.0,288.0 830.0,258.0 830.0,122.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polyline points="60.0,60.0 338.0,60.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<polyline points="382.0,60.0 628.0,60.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<polyline points="672.0,60.0 1240.0,60.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<polyline points="60.0,320.0 628.0,320.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<polyline points="672.0,320.0 1240.0,320.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<polyline points="60.0,60.0 60.0,320.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<polyline points="1240.0,60.0 1240.0,168.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<polyline points="1240.0,212.0 1240.0,320.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+<polyline points="360.0,60.0 360.0,32.0" fill="none" stroke="#3f7a3f" stroke-width="3"/>
+<polygon points="360.0,32.0 366.1,44.6 353.9,44.6" fill="#3f7a3f" stroke="#3f7a3f" stroke-width="1"/>
+<polyline points="650.0,60.0 650.0,32.0" fill="none" stroke="#3f7a3f" stroke-width="3"/>
+<polygon points="650.0,32.0 656.1,44.6 643.9,44.6" fill="#3f7a3f" stroke="#3f7a3f" stroke-width="1"/>
+<polyline points="650.0,320.0 650.0,348.0" fill="none" stroke="#3f7a3f" stroke-width="3"/>
+<polygon points="650.0,348.0 643.9,335.4 656.1,335.4" fill="#3f7a3f" stroke="#3f7a3f" stroke-width="1"/>
+<polyline points="1240.0,190.0 1270.0,190.0" fill="none" stroke="#3f7a3f" stroke-width="3"/>
+<polygon points="1270.0,190.0 1257.4,196.1 1257.4,183.9" fill="#3f7a3f" stroke="#3f7a3f" stroke-width="1"/>
+</g>
+<text x="285.0" y="541.6" font-size="19.5" text-anchor="middle" fill="#222">AMPHI MB II</text>
+<text x="1015.0" y="541.6" font-size="19.5" text-anchor="middle" fill="#222">AMPHI MB I</text>
+<text x="360.0" y="75.4" font-size="11.7" text-anchor="middle" fill="#3f7a3f">SORTIE</text>
+<text x="650.0" y="75.4" font-size="11.7" text-anchor="middle" fill="#3f7a3f">SORTIE</text>
+<text x="650.0" y="1005.0" font-size="11.7" text-anchor="middle" fill="#3f7a3f">SORTIE</text>
+<text x="1276.0" y="541.6" font-size="11.7" text-anchor="start" fill="#3f7a3f">SORTIE</text>
+</svg>

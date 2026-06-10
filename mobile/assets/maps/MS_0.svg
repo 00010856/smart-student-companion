@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.0 0.0 1520.0 1140.0" font-family="Arial, Helvetica, sans-serif">
+<rect x="0.0" y="0.0" width="1520.0" height="1140.0" fill="#ffffff"/>
+<g transform="scale(1,2.8500)">
+<polygon points="40.0,70.0 260.0,70.0 260.0,344.0 40.0,344.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="292.0,72.0 402.0,72.0 402.0,150.0 292.0,150.0" fill="none" stroke="#7a7a7a" stroke-width="2"/>
+<polyline points="295.0,81.8 399.0,81.8" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="295.0,91.5 399.0,91.5" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="295.0,101.2 399.0,101.2" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="295.0,111.0 399.0,111.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="295.0,120.8 399.0,120.8" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="295.0,130.5 399.0,130.5" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="295.0,140.2 399.0,140.2" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="331.6,142.0 331.6,82.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="331.6,76.0 327.6,85.0 335.6,85.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polyline points="362.4,80.0 362.4,140.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="362.4,146.0 358.4,137.0 366.4,137.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polygon points="270.0,150.0 1050.0,150.0 1050.0,205.0 270.0,205.0" fill="#cdeccd" stroke="#8fc48f" stroke-width="1"/>
+<polygon points="290.0,205.0 470.0,205.0 470.0,273.0 290.0,273.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="290.0,273.0 470.0,273.0 470.0,344.0 290.0,344.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="490.0,205.0 900.0,205.0 900.0,344.0 490.0,344.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="922.0,72.0 1032.0,72.0 1032.0,150.0 922.0,150.0" fill="none" stroke="#7a7a7a" stroke-width="2"/>
+<polyline points="925.0,81.8 1029.0,81.8" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="925.0,91.5 1029.0,91.5" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="925.0,101.2 1029.0,101.2" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="925.0,111.0 1029.0,111.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="925.0,120.8 1029.0,120.8" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="925.0,130.5 1029.0,130.5" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="925.0,140.2 1029.0,140.2" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="961.6,142.0 961.6,82.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="961.6,76.0 957.6,85.0 965.6,85.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polyline points="992.4,80.0 992.4,140.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="992.4,146.0 988.4,137.0 996.4,137.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polygon points="922.0,150.0 1040.0,150.0 1040.0,344.0 922.0,344.0" fill="#cdeccd" stroke="#8fc48f" stroke-width="1"/>
+<polygon points="1096.0,70.0 1454.0,70.0 1480.0,96.0 1480.0,318.0 1454.0,344.0 1096.0,344.0 1070.0,318.0 1070.0,96.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polyline points="380.0,350.0 380.0,374.0" fill="none" stroke="#3f7a3f" stroke-width="3"/>
+<polygon points="380.0,374.0 373.9,361.4 386.1,361.4" fill="#3f7a3f" stroke="#3f7a3f" stroke-width="1"/>
+<polyline points="981.0,350.0 981.0,374.0" fill="none" stroke="#3f7a3f" stroke-width="3"/>
+<polygon points="981.0,374.0 974.9,361.4 987.1,361.4" fill="#3f7a3f" stroke="#3f7a3f" stroke-width="1"/>
+<polygon points="20.0,44.0 1500.0,44.0 1500.0,358.0 20.0,358.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+</g>
+<text x="150.0" y="604.2" font-size="19.5" text-anchor="middle" fill="#222">MS005</text>
+<text x="347.0" y="182.4" font-size="10.4" text-anchor="middle" fill="#222">Acces sous-sol</text>
+<text x="660.0" y="517.3" font-size="14.3" text-anchor="middle" fill="#3f7a3f">Hall d'entree</text>
+<text x="380.0" y="695.4" font-size="14.3" text-anchor="middle" fill="#222">MS003bis</text>
+<text x="380.0" y="893.5" font-size="14.3" text-anchor="middle" fill="#222">MS002b</text>
+<text x="695.0" y="749.6" font-size="15.6" text-anchor="middle" fill="#222">Salle de Reception</text>
+<text x="695.0" y="812.2" font-size="14.3" text-anchor="middle" fill="#222">MS003</text>
+<text x="981.0" y="715.4" font-size="14.3" text-anchor="middle" fill="#3f7a3f">Sas d'entree</text>
+<text x="1275.0" y="558.6" font-size="16.9" text-anchor="middle" fill="#222">MS001</text>
+<text x="1275.0" y="621.3" font-size="15.6" text-anchor="middle" fill="#222">Auditorium</text>
+<text x="380.0" y="1100.1" font-size="11.7" text-anchor="middle" fill="#3f7a3f">SORTIE</text>
+<text x="981.0" y="1100.1" font-size="11.7" text-anchor="middle" fill="#3f7a3f">SORTIE</text>
+</svg>

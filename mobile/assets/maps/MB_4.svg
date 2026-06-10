@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.0 0.0 1300.0 975.0" font-family="Arial, Helvetica, sans-serif">
+<rect x="0.0" y="0.0" width="1300.0" height="975.0" fill="#ffffff"/>
+<g transform="scale(1,2.2674)">
+<polygon points="70.0,200.0 1135.0,200.0 1135.0,250.0 70.0,250.0" fill="#cdeccd" stroke="#8fc48f" stroke-width="1"/>
+<polygon points="565.0,92.0 650.0,92.0 650.0,360.0 565.0,360.0" fill="#cdeccd" stroke="#8fc48f" stroke-width="1"/>
+<polygon points="90.0,60.0 330.0,60.0 330.0,200.0 90.0,200.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="335.0,60.0 560.0,60.0 560.0,200.0 335.0,200.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="655.0,60.0 845.0,60.0 845.0,200.0 655.0,200.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="850.0,60.0 1050.0,60.0 1050.0,200.0 850.0,200.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="90.0,250.0 330.0,250.0 330.0,360.0 90.0,360.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="335.0,250.0 560.0,250.0 560.0,360.0 335.0,360.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="655.0,250.0 790.0,250.0 790.0,360.0 655.0,360.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="795.0,250.0 930.0,250.0 930.0,360.0 795.0,360.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="935.0,250.0 1050.0,250.0 1050.0,360.0 935.0,360.0" fill="#ffffff" stroke="#7a7a7a" stroke-width="2"/>
+<polygon points="577.0,96.0 639.0,96.0 639.0,192.0 577.0,192.0" fill="none" stroke="#7a7a7a" stroke-width="2"/>
+<polyline points="580.0,108.0 636.0,108.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="580.0,120.0 636.0,120.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="580.0,132.0 636.0,132.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="580.0,144.0 636.0,144.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="580.0,156.0 636.0,156.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="580.0,168.0 636.0,168.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="580.0,180.0 636.0,180.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="599.3,184.0 599.3,106.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="599.3,100.0 595.3,109.0 603.3,109.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polyline points="616.7,104.0 616.7,182.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="616.7,188.0 612.7,179.0 620.7,179.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polygon points="1060.0,150.0 1130.0,150.0 1130.0,300.0 1060.0,300.0" fill="none" stroke="#7a7a7a" stroke-width="2"/>
+<polyline points="1063.0,168.8 1127.0,168.8" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="1063.0,187.5 1127.0,187.5" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="1063.0,206.2 1127.0,206.2" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="1063.0,225.0 1127.0,225.0" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="1063.0,243.8 1127.0,243.8" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="1063.0,262.5 1127.0,262.5" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="1063.0,281.2 1127.0,281.2" fill="none" stroke="#555" stroke-width="1"/>
+<polyline points="1085.2,292.0 1085.2,160.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="1085.2,154.0 1081.2,163.0 1089.2,163.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polyline points="1104.8,158.0 1104.8,290.0" fill="none" stroke="#333" stroke-width="2"/>
+<polygon points="1104.8,296.0 1100.8,287.0 1108.8,287.0" fill="#333" stroke="#333" stroke-width="1"/>
+<polygon points="60.0,50.0 1160.0,50.0 1160.0,370.0 60.0,370.0" fill="none" stroke="#3a3a3a" stroke-width="5"/>
+</g>
+<text x="210.0" y="306.1" font-size="16.9" text-anchor="middle" fill="#222">MB401</text>
+<text x="447.5" y="306.1" font-size="16.9" text-anchor="middle" fill="#222">MB403</text>
+<text x="750.0" y="306.1" font-size="16.9" text-anchor="middle" fill="#222">MB405</text>
+<text x="950.0" y="306.1" font-size="16.9" text-anchor="middle" fill="#222">MB407</text>
+<text x="210.0" y="702.9" font-size="16.9" text-anchor="middle" fill="#222">MB402</text>
+<text x="447.5" y="702.9" font-size="16.9" text-anchor="middle" fill="#222">MB404</text>
+<text x="722.5" y="702.9" font-size="16.9" text-anchor="middle" fill="#222">MB406</text>
+<text x="862.5" y="702.9" font-size="16.9" text-anchor="middle" fill="#222">MB408</text>
+<text x="992.5" y="702.9" font-size="16.9" text-anchor="middle" fill="#222">MB410</text>
+<text x="1180.0" y="521.5" font-size="14.3" text-anchor="middle" fill="#222">Bât. D</text>
+</svg>
