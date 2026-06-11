@@ -13,4 +13,13 @@ public class Notification
     public DateTime CreatedAt { get; set; }
 
     public bool IsRead { get; set; }
+    
+    public NotificationType Type { get; set; }
+}
+
+public enum NotificationType
+{
+    Success,
+    Warning,
+    Error
 }

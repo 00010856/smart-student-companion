@@ -32,6 +32,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.MapStaticAssets().ShortCircuit();
+
 app.MapGet("/", () => "Hello MIAGE 2IS!");
 
 app.UseHangfireDashboard();
@@ -39,5 +41,6 @@ app.MapTimetableEndpoints();
 app.MapNotificationEndpoints();
 
 app.MapCampusNavigationEndpoints();
+app.MapMaterialsEndpoints();
 
 app.Run();

@@ -6,6 +6,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StudentCompanion.Infrastructure.Persistence;
 using StudentCompanion.Infrastructure.Services;
+using StudentCompanion.Infrastructure.Services.Materials;
+using StudentCompanion.Infrastructure.Services.Notifications;
+using StudentCompanion.Infrastructure.Services.Timetables;
+using StudentCompanion.Infrastructure.Services.Users;
 using StudentCompanion.Scraper;
 
 namespace StudentCompanion.Infrastructure.Extensions;
@@ -49,6 +53,12 @@ public static class ServiceCollectionExtensions
         
         services.AddScoped<ITimetableScraper, TimetableScraper>();
         services.AddScoped<ITimetableService, TimetableService>();
+        
+        services.AddScoped<ICourseMaterialScraper, CourseMaterialScraper>();
+        services.AddScoped<IMaterialService, MaterialService>();
+        
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IUserService, UserService>();
 
         return services;
     }
