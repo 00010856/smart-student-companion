@@ -30,6 +30,7 @@ import { radius } from "../../styles/radius";
 import { RoomLocation, WalkEstimate } from "../../types/campus";
 import { buildGoogleMapsUrl } from "../../utils/googleMaps";
 import Svg, { Line } from "react-native-svg";
+import { MarkerPoint } from "@/data/mapMarkers";
 
 export default function MapScreen() {
   const [from, setFrom] = useState("MF105");
