@@ -1,5 +1,6 @@
 import { ImageSourcePropType } from "react-native";
 import { RoomLocation } from "../types/campus";
+import { ROOM_MARKERS, normalizeRoomCode, MarkerPoint } from "./mapMarkers";
 
 import AR0 from "../assets/maps/AR_0.svg";
 import AR1 from "../assets/maps/AR_1.svg";
@@ -13,7 +14,6 @@ import Rempart1 from "../assets/maps/AR_REMPART_1.svg";
 import MB0 from "../assets/maps/MB_0.svg";
 import MB2 from "../assets/maps/MB_2.svg";
 import MB4 from "../assets/maps/MB_4.svg";
-
 import MC2 from "../assets/maps/MC_2.svg";
 
 import ME_M1 from "../assets/maps/ME_-1.svg";
@@ -41,27 +41,29 @@ import PC1 from "../assets/maps/PC_1.svg";
 import PC2 from "../assets/maps/PC_2.svg";
 import PC3 from "../assets/maps/PC_3.svg";
 
-export type MarkerPoint = {
-  x: number;
-  y: number;
-};
-
 export type SvgMapComponent = React.FC<any>;
 
 export type MapAsset = {
+  key: string;
   component: SvgMapComponent;
   aspectRatio: number;
 };
 
-const floorMaps: Record<string, MapAsset> = {
+const floorMaps: Record<
+  string,
+  {
+    component: SvgMapComponent;
+    aspectRatio: number;
+  }
+> = {
   AR_0: { component: AR0, aspectRatio: 2048 / 672 },
   AR_1: { component: AR1, aspectRatio: 2048 / 672 },
   AR_2: { component: AR2, aspectRatio: 2048 / 672 },
   AR_3: { component: AR3, aspectRatio: 2048 / 672 },
 
-  J_0: { component: ARJ1, aspectRatio: 1536 / 864 },
-  J_1: { component: ARJ1, aspectRatio: 1536 / 864 },
-  J_2: { component: ARJ2, aspectRatio: 1536 / 864 },
+  J_0: { component: ARJ1, aspectRatio: 1536 / 768 },
+  J_1: { component: ARJ1, aspectRatio: 1536 / 768 },
+  J_2: { component: ARJ2, aspectRatio: 1536 / 768 },
 
   REMPART_0: { component: Rempart0, aspectRatio: 1536 / 768 },
   REMPART_1: { component: Rempart1, aspectRatio: 1536 / 768 },
@@ -101,7 +103,7 @@ const floorMaps: Record<string, MapAsset> = {
 export function getCampusOverviewMap(
   location?: RoomLocation | null
 ): ImageSourcePropType {
-  const campus = location?.campusCode?.toUpperCase();
+  const campus = getCampus(location);
 
   if (campus === "AR") {
     return require("../assets/maps/arsenal-map.png");
@@ -139,28 +141,6 @@ function getBuilding(location?: RoomLocation | null) {
   return building;
 }
 
-function getRoomCode(location?: RoomLocation | null) {
-  return String(location?.rawCode || location?.code || "")
-    .toUpperCase()
-    .replace(/\s+/g, "")
-    .replace("AMPHIREMPART", "REMPART")
-    .replace("AMPHI-REMPART", "REMPART");
-}
-
-function getRoomNumber(location?: RoomLocation | null) {
-  const fromRoomNumber =
-    location?.roomNumber !== null && location?.roomNumber !== undefined
-      ? String(location.roomNumber)
-      : "";
-
-  const raw = fromRoomNumber || getRoomCode(location);
-  const match = raw.match(/\d+/);
-  if (!match) return null;
-
-  const n = Number(match[0]);
-  return Number.isNaN(n) ? null : n;
-}
-
 export function getFloorMapFromLocation(
   location?: RoomLocation | null
 ): MapAsset | null {
@@ -170,111 +150,38 @@ export function getFloorMapFromLocation(
   const building = getBuilding(location);
   const floor = location.floor;
 
-  if (campus === "M") {
-    return floorMaps[`${building}_${floor}`] || null;
-  }
+  let key: string | null = null;
 
-  if (campus === "AF") {
-    return floorMaps[`PC_${floor}`] || null;
-  }
+  if (campus === "M") key = `${building}_${floor}`;
+  if (campus === "AF") key = `PC_${floor}`;
 
   if (campus === "AR") {
-    if (building === "J") return floorMaps[`J_${floor}`] || null;
-    if (building === "REMPART") return floorMaps[`REMPART_${floor}`] || null;
-
-    return floorMaps[`AR_${floor}`] || null;
+    if (building === "J") key = `J_${floor}`;
+    else if (building === "REMPART") key = `REMPART_${floor}`;
+    else key = `AR_${floor}`;
   }
 
-  return null;
-}
+  if (!key || !floorMaps[key]) return null;
 
-const exactRoomMarkers: Record<string, MarkerPoint> = {
-  ME202: { x: 31, y: 31 },
-  ME204: { x: 48, y: 31 },
-  ME206: { x: 58, y: 31 },
-  ME208: { x: 79, y: 31 },
-  ME203: { x: 26, y: 71 },
-  ME205: { x: 42, y: 71 },
-  ME207: { x: 54, y: 71 },
-  ME209: { x: 68, y: 71 },
-  ME211: { x: 83, y: 71 },
-
-  MH201: { x: 30, y: 35 },
-  MH202: { x: 31, y: 69 },
-  MH203: { x: 62, y: 70 },
-  MH204: { x: 78, y: 70 },
-  MH205: { x: 71, y: 35 },
-
-  MF005: { x: 46, y: 67 },
-  MF105: { x: 45, y: 67 },
-  MF201: { x: 88, y: 62 },
-  MF202: { x: 82, y: 32 },
-  MF203: { x: 78, y: 62 },
-  MF204: { x: 74, y: 32 },
-
-  AR002: { x: 92, y: 64 },
-  AR012: { x: 63, y: 64 },
-  AR101: { x: 8, y: 70 },
-  AR103: { x: 11, y: 70 },
-  AR163: { x: 56, y: 67 },
-  AR165: { x: 60, y: 67 },
-  AR203: { x: 86, y: 64 },
-  AR204: { x: 78, y: 64 },
-  AR205: { x: 84, y: 32 },
-  AR206: { x: 74, y: 64 },
-
-  J101: { x: 37, y: 20 },
-  J102: { x: 55, y: 22 },
-  J203: { x: 58, y: 22 },
-  J204: { x: 72, y: 54 },
-
-  PC201: { x: 82, y: 72 },
-  PC203: { x: 68, y: 72 },
-  PC204: { x: 48, y: 58 },
-  PC205: { x: 39, y: 72 },
-  PC207: { x: 27, y: 72 },
-};
-
-function normalizeArsenalCode(code: string) {
-  const match = code.match(/^AR0*(\d+)$/);
-  if (!match) return code;
-
-  const num = Number(match[1]);
-
-  if (num < 100) {
-    return `AR${String(num).padStart(3, "0")}`;
-  }
-
-  return `AR${num}`;
-}
-
-export function getRoomMarker(location?: RoomLocation | null): MarkerPoint | null {
-  if (!location?.recognized) return null;
-
-  const rawCode = getRoomCode(location);
-  const campus = getCampus(location);
-  const roomNumber = getRoomNumber(location);
-
-  const normalized =
-    campus === "AR" && rawCode.startsWith("AR")
-      ? normalizeArsenalCode(rawCode)
-      : rawCode;
-
-  if (exactRoomMarkers[normalized]) {
-    return exactRoomMarkers[normalized];
-  }
-
-  if (roomNumber == null) return null;
-
-  return fallbackMarker(roomNumber);
-}
-
-function fallbackMarker(roomNumber: number): MarkerPoint {
-  const lastTwo = roomNumber % 100;
   return {
-    x: Math.max(12, Math.min(88, 12 + lastTwo * 0.7)),
-    y: roomNumber % 2 === 0 ? 36 : 68,
+    key,
+    component: floorMaps[key].component,
+    aspectRatio: floorMaps[key].aspectRatio,
   };
+}
+
+export function getRoomMarker(
+  location?: RoomLocation | null
+): MarkerPoint | null {
+  const map = getFloorMapFromLocation(location);
+  if (!map) return null;
+
+  const code = normalizeRoomCode(location?.rawCode || location?.code || "");
+  const markers = ROOM_MARKERS[map.key];
+
+  if (!markers) return null;
+
+  return markers[code] || null;
 }
 
 export function isSameCampus(

@@ -22,7 +22,6 @@ import {
   isSameBuilding,
   isSameCampus,
   MapAsset,
-  MarkerPoint,
 } from "../../data/mapAssets";
 import { getCampusRouteMarkers } from "../../data/campusRoutes";
 import { getRouteEstimate, resolveRoom } from "../../services/api";
@@ -30,6 +29,7 @@ import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { RoomLocation, WalkEstimate } from "../../types/campus";
 import { buildGoogleMapsUrl } from "../../utils/googleMaps";
+import Svg, { Line } from "react-native-svg";
 
 export default function MapScreen() {
   const [from, setFrom] = useState("MF105");
@@ -499,23 +499,23 @@ function DynamicRoute({
   start: MarkerPoint;
   goal: MarkerPoint;
 }) {
-  const dx = goal.x - start.x;
-  const dy = goal.y - start.y;
-  const distance = Math.sqrt(dx * dx + dy * dy);
-  const angle = Math.atan2(dy, dx) * (180 / Math.PI);
-
   return (
-    <View
-      style={[
-        styles.dynamicOverviewRoute,
-        {
-          left: `${start.x}%`,
-          top: `${start.y}%`,
-          width: `${distance}%`,
-          transform: [{ rotate: `${angle}deg` }],
-        },
-      ]}
-    />
+    <Svg
+      style={StyleSheet.absoluteFillObject}
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      pointerEvents="none"
+    >
+      <Line
+        x1={start.x}
+        y1={start.y}
+        x2={goal.x}
+        y2={goal.y}
+        stroke={colors.blue}
+        strokeWidth={1.2}
+        strokeDasharray="3 3"
+      />
+    </Svg>
   );
 }
 

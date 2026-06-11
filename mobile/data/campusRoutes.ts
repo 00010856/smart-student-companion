@@ -34,17 +34,27 @@ const CAMPUS_QUERY: Record<CampusCode, string> = {
 };
 
 const MANUFACTURE_BUILDING_POINTS: Record<string, MarkerPoint> = {
-  A: { x: 48, y: 20 },
-  B: { x: 60, y: 48 },
-  C: { x: 38, y: 48 },
-  D: { x: 50, y: 68 },
-  E: { x: 78, y: 22 },
-  F: { x: 26, y: 22 },
-  G: { x: 77, y: 62 },
-  H: { x: 18, y: 48 },
-  I: { x: 64, y: 36 },
-  Q: { x: 88, y: 40 },
-  S: { x: 14, y: 64 },
+  F: { x: 31, y: 37 },
+  E: { x: 82, y: 37 },
+
+  H: { x: 22, y: 58 },
+  S: { x: 15, y: 68 },
+
+  A: { x: 53, y: 36 },
+  B: { x: 65, y: 57 },
+  C: { x: 42, y: 57 },
+  D: { x: 54, y: 70 },
+
+  G: { x: 79, y: 70 },
+  I: { x: 70, y: 56 },
+  Q: { x: 91, y: 54 },
+
+  MB: { x: 54, y: 70 },
+  MC: { x: 42, y: 57 },
+  ME: { x: 82, y: 37 },
+  MF: { x: 31, y: 37 },
+  MH: { x: 22, y: 58 },
+  MS: { x: 15, y: 68 },
 };
 
 const ARSENAL_BUILDING_POINTS: Record<string, MarkerPoint> = {
