@@ -615,7 +615,7 @@ function RoomInput({
           value={value}
           onChangeText={onChangeText}
           autoCapitalize="characters"
-          placeholder="MF105"
+          placeholder="MH202"
           placeholderTextColor={colors.softMuted}
           style={styles.input}
         />
