@@ -1,4 +1,3 @@
-using StudentCompanion.Core.Entities;
 
 namespace StudentCompanion.Infrastructure.Services.Notifications;
 

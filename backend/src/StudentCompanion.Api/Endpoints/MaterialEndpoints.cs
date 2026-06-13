@@ -29,17 +29,20 @@ public static class MaterialEndpoints
                         return Results.NotFound();
                     }
 
-                    var materials = await context.Materials
+                    var fileNames = await context.Materials
                         .Where(m => m.CourseId == course.Id)
-                        .Select(m => new CourseMaterialResult
+                        .Select(m => m.Title)
+                        .ToArrayAsync();
+
+                    var result = fileNames
+                        .Select(fileName => new CourseMaterialResult
                         (
                             Name: courseName,
                             Path: Path.Combine("course-materials", courseName,
-                                m.Title)
-                        ))
-                        .ToArrayAsync();
+                                fileName)
+                        )).ToArray();
 
-                    return Results.Ok(materials);
+                    return Results.Ok(result);
                 })
             .Produces<CourseMaterialResult[]>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)

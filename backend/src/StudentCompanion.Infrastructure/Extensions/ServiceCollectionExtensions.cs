@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StudentCompanion.Infrastructure.Persistence;
-using StudentCompanion.Infrastructure.Services;
 using StudentCompanion.Infrastructure.Services.Materials;
 using StudentCompanion.Infrastructure.Services.Notifications;
 using StudentCompanion.Infrastructure.Services.Timetables;
