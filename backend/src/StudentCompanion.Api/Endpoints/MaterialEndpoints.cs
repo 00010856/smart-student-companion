@@ -16,30 +16,60 @@ public static class MaterialEndpoints
         var app = endpointRouteBuilder.MapGroup("api/materials")
             .WithTags("Material Endpoints");
 
-        app.MapGet("/{courseId:int}",
-            async (int courseId, ApplicationDbContext context) =>
-            {
-                var course = await context.Courses.FindAsync(courseId);
-                if (course is null)
+        app.MapGet("/{courseName}",
+                async (string courseName, ApplicationDbContext context) =>
                 {
-                    return Results.NotFound();
-                }
+                    courseName = courseName.Trim().ToLowerInvariant();
+                    var course =
+                        await context.Courses.FirstOrDefaultAsync(course =>
+                            course.Name == courseName);
 
-                var materials = await context.Materials
-                    .Where(m => m.CourseId == courseId)
-                    .ToListAsync();
+                    if (course is null)
+                    {
+                        return Results.NotFound();
+                    }
 
-                return Results.Ok(materials);
-            });
+                    var materials = await context.Materials
+                        .Where(m => m.CourseId == course.Id)
+                        .Select(m => new CourseMaterialResult
+                        (
+                            Name: courseName,
+                            Path: Path.Combine("course-materials", courseName,
+                                m.Title)
+                        ))
+                        .ToArrayAsync();
+
+                    return Results.Ok(materials);
+                })
+            .Produces<CourseMaterialResult[]>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status404NotFound)
+            .WithName("GetCourseMaterials")
+            .WithSummary("Get Course Materials")
+            .WithDescription(
+                "Gets materials of a specific course. If the course is not found, 404 error is returned.");
+
+        ;
 
         app.MapPost("/scrape", async (GetCourseMaterialsRequest request,
-                [FromServices]
-                IValidator<GetCourseMaterialsRequest> validator) =>
+                [FromServices] IValidator<GetCourseMaterialsRequest> validator,
+                [FromServices] ApplicationDbContext context) =>
             {
                 var validation = await validator.ValidateAsync(request);
                 if (!validation.IsValid)
                 {
                     return Results.ValidationProblem(validation.ToDictionary());
+                }
+
+                request.CourseName =
+                    request.CourseName.Trim().ToLowerInvariant();
+
+                var course =
+                    await context.Courses.FirstOrDefaultAsync(c =>
+                        c.Name == request.CourseName);
+
+                if (course is null)
+                {
+                    return Results.NotFound("Course is not found");
                 }
 
                 var jobId =
@@ -58,12 +88,13 @@ public static class MaterialEndpoints
                     status = "queued"
                 });
             })
-            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+            .ProducesValidationProblem()
             .Produces(StatusCodes.Status202Accepted)
+            .Produces(StatusCodes.Status404NotFound)
             .WithName("ScrapeCourseMaterials")
             .WithSummary("Scrape Course Materials")
             .WithDescription(
-                "Initiates course materials parsing. Logs in and then goes to the moodle on the user's behalf in a background process.");
+                "Initiates course materials parsing. Logs in and then goes to the moodle on the user's behalf in a background process. Returns 404 if the course is not found in the database.");
 
 
         return app;

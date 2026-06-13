@@ -9,10 +9,4 @@ public class Material
     public Course Course { get; set; }  = null!;
 
     public string Title { get; set; }  = null!;
-
-    public string Url { get; set; }  = null!;
-
-    public DateTime? Deadline { get; set; }
-
-    public bool IsImportant { get; set; }
 }

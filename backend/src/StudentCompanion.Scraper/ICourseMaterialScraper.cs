@@ -4,5 +4,5 @@ namespace StudentCompanion.Scraper;
 
 public interface ICourseMaterialScraper
 {
-    Task<List<ScrapedFile>> ScrapeCourseMaterials(GetCourseMaterialsRequest request);
+    Task<List<string>> ScrapeCourseMaterials(GetCourseMaterialsRequest request);
 }

@@ -5,7 +5,6 @@ using StudentCompanion.Application.Exceptions;
 using StudentCompanion.Core.Entities;
 using StudentCompanion.Infrastructure.Persistence;
 using StudentCompanion.Infrastructure.Services.Notifications;
-using StudentCompanion.Infrastructure.Services.Users;
 using StudentCompanion.Scraper;
 
 namespace StudentCompanion.Infrastructure.Services.Materials;
@@ -31,7 +30,7 @@ public class MaterialService : IMaterialService
     public async Task ExtractCourseMaterialsAsync(
         GetCourseMaterialsRequest request)
     {
-        List<ScrapedFile> scrapedMaterials;
+        List<string> scrapedMaterials;
         try
         {
             scrapedMaterials =
@@ -52,6 +51,7 @@ public class MaterialService : IMaterialService
             return;
         }
 
+        request.CourseName = request.CourseName.Trim().ToLowerInvariant();
         var course = await _context.Courses
             .FirstOrDefaultAsync(x => x.Name == request.CourseName);
 
@@ -65,28 +65,28 @@ public class MaterialService : IMaterialService
             return;
         }
 
-        var existingMaterialUrls =
+        var existingCourseMaterials =
             await _context.Materials.Where(m => m.CourseId == course.Id)
-                .Select(m => m.Url)
+                .Select(m => m.Title)
                 .ToHashSetAsync();
-
-        // URL represents a unique path /courseName/fileName (same scraping, must not reinsert docs)
+        
+        // do not paste duplicates, only add new course materials
         var materials = scrapedMaterials
-            .Where(m =>
-                !existingMaterialUrls.Contains($"{course.Name}/{m.FileName}"))
-            .Select(m => new Material
+            .Where(fileName =>
+                !existingCourseMaterials.Contains(fileName))
+            .Select(fileName => new Material
             {
                 CourseId = course.Id,
-                Title = m.FileName,
-                Url = $"{course.Name}/{m.FileName}"
+                Title = fileName,
             });
 
         await _context.AddRangeAsync(materials);
         var inserted = await _context.SaveChangesAsync();
         _logger.LogInformation("{Inserted} rows affected.", inserted);
-
-        var successMessage =
-            $"Inserted {inserted} new materials for course {course.Name}.";
+        
+        var successMessage = inserted > 0 ?
+            $"Inserted {inserted} new materials for course {course.Name}." :
+            $"No new materials for the course {course.Name}.";
         _logger.LogInformation(successMessage);
         await _notificationService.InsertSuccessNotification(
             request.Username, successMessage);

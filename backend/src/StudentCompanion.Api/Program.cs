@@ -32,7 +32,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapStaticAssets().ShortCircuit();
+app.UseStaticFiles();
 
 app.MapGet("/", () => "Hello MIAGE 2IS!");
 

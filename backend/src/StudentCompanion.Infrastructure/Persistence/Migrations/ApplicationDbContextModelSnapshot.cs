@@ -118,27 +118,14 @@ namespace StudentCompanion.Infrastructure.Persistence.Migrations
                     b.Property<int>("CourseId")
                         .HasColumnType("integer");
 
-                    b.Property<DateTime?>("Deadline")
-                        .HasColumnType("timestamp without time zone");
-
-                    b.Property<bool>("IsImportant")
-                        .HasColumnType("boolean");
-
                     b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
-
-                    b.Property<string>("Url")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CourseId");
-
-                    b.HasIndex("Url")
+                    b.HasIndex("CourseId", "Title")
                         .IsUnique();
 
                     b.ToTable("Materials");

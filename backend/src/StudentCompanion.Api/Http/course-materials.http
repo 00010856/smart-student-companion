@@ -1,0 +1,17 @@
+@base_address = http://localhost:5039/api/materials
+
+
+### Start scraping the course materials (course must alredy be present in the db)
+POST {{base_address}}/scrape
+Content-Type: application/json
+
+{
+  "username": "",
+  "password": "",
+  "courseName": "ue Web programming"
+}
+
+
+### Get materials for web programming module
+GET {{base_address}}/ue web programming
+
