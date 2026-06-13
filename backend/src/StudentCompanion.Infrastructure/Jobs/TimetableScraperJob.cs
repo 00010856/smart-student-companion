@@ -1,5 +1,5 @@
 using StudentCompanion.Application.Timetable;
-using StudentCompanion.Infrastructure.Services;
+using StudentCompanion.Infrastructure.Services.Timetables;
 
 namespace StudentCompanion.Infrastructure.Jobs;
 

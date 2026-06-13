@@ -8,11 +8,7 @@ public class MaterialConfiguration : IEntityTypeConfiguration<Material>
 {
     public void Configure(EntityTypeBuilder<Material> builder)
     {
-        builder.Property(x => x.Title).HasMaxLength(200);
-        builder.Property(x => x.Url).HasMaxLength(200);
-        
-        builder
-            .Property(x => x.Deadline)
-            .HasColumnType("timestamp without time zone");
+        builder.Property(x => x.Title).HasMaxLength(300);
+        builder.HasIndex(x => new { x.CourseId, x.Title }).IsUnique();
     }
 }

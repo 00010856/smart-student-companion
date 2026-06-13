@@ -1,6 +1,6 @@
 using StudentCompanion.Application.Timetable;
 
-namespace StudentCompanion.Infrastructure.Services;
+namespace StudentCompanion.Infrastructure.Services.Timetables;
 
 public interface ITimetableService
 {

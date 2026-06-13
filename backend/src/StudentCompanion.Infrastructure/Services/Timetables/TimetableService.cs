@@ -7,22 +7,29 @@ using StudentCompanion.Application.Exceptions;
 using StudentCompanion.Application.Timetable;
 using StudentCompanion.Core.Entities;
 using StudentCompanion.Infrastructure.Persistence;
+using StudentCompanion.Infrastructure.Services.Notifications;
+using StudentCompanion.Infrastructure.Services.Users;
 using StudentCompanion.Scraper;
 
-namespace StudentCompanion.Infrastructure.Services;
+namespace StudentCompanion.Infrastructure.Services.Timetables;
 
 public class TimetableService : ITimetableService
 {
     private readonly ApplicationDbContext _context;
     private readonly ITimetableScraper _scraper;
+    private readonly IUserService _userService;
+    private readonly INotificationService _notificationService;
     private readonly ILogger<TimetableService> _logger;
 
     public TimetableService(ApplicationDbContext context,
-        ITimetableScraper scraper, ILogger<TimetableService> logger)
+        ITimetableScraper scraper, ILogger<TimetableService> logger,
+        IUserService userService, INotificationService notificationService)
     {
         _context = context;
         _scraper = scraper;
         _logger = logger;
+        _userService = userService;
+        _notificationService = notificationService;
     }
 
     public async Task SyncAsync(GetTimetableRequest request)
@@ -34,13 +41,15 @@ public class TimetableService : ITimetableService
         }
         catch (InvalidCredentialsException ex)
         {
-            await InsertFailedNotification(request.Username, ex.Message);
+            await _notificationService.InsertFailedNotification(
+                request.Username, ex.Message);
             return;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, ex.Message);
-            await InsertFailedNotification(request.Username,
+            await _notificationService.InsertFailedNotification(
+                request.Username,
                 "Something went wrong, please try again later");
             return;
         }
@@ -55,7 +64,7 @@ public class TimetableService : ITimetableService
             .Select(x => x.SyncHash)
             .ToHashSetAsync();
 
-        var user = await GetOrCreateUserAsync(request.Username);
+        var user = await _userService.GetOrCreateUserAsync(request.Username);
 
         foreach (var scrapedEvent in scrapedEvents)
         {
@@ -114,53 +123,15 @@ public class TimetableService : ITimetableService
             _context.Events.Add(entity);
         }
 
-        var notification = new Notification
-        {
-            CreatedAt = DateTime.Now,
-            UserId = user.Id,
-            Message =
-                $"Successfully read your timetable from week {ISOWeek.GetWeekOfYear(request.FromDate)} " +
-                $"to week {ISOWeek.GetWeekOfYear(request.ToDate)}"
-        };
-        _context.Notifications.Add(notification);
         var inserted = await _context.SaveChangesAsync();
         _logger.LogInformation("{Inserted} rows affected.", inserted);
+
+        var message =
+            $"Successfully read your timetable from week {ISOWeek.GetWeekOfYear(request.FromDate)} " +
+            $"to week {ISOWeek.GetWeekOfYear(request.ToDate)}";
+        await _notificationService.InsertSuccessNotification(request.Username,
+            message);
     }
-
-    private async Task InsertFailedNotification(string username, string message)
-    {
-        var userId = (await GetOrCreateUserAsync(username)).Id;
-
-        var notification = new Notification()
-        {
-            CreatedAt = DateTime.Now,
-            Message = message,
-            UserId = userId,
-        };
-        await _context.Notifications.AddAsync(notification);
-        await _context.SaveChangesAsync();
-    }
-
-    private async Task<User> GetOrCreateUserAsync(string username)
-    {
-        return await _context.Users
-            .FirstOrDefaultAsync(x =>
-                x.UniversityUsername ==
-                username) ?? await CreateUser(username);
-    }
-
-    private async Task<User> CreateUser(string universityUsername)
-    {
-        var user = new User
-        {
-            UniversityUsername = universityUsername,
-        };
-
-        _context.Users.Add(user);
-        await _context.SaveChangesAsync();
-        return user;
-    }
-
 
     private static string Normalize(string value)
     {
