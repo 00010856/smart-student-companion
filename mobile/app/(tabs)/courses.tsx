@@ -1,99 +1,171 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { router } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import AppHeader from "../../components/AppHeader";
+import { getEvents } from "../../services/api";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
+import { EventItem } from "../../types/event";
 
-const courses = [
-  {
-    id: "1",
-    title: "Term Project 2 / Internship",
-    code: "IMMAA1GC01",
-    professor: "Project Supervisor",
-    color: "#DDF3E8",
-    accent: "#22C55E",
-    resources: 4,
-  },
-  {
-    id: "2",
-    title: "Agile Requirements",
-    code: "IMMGA1TD01",
-    professor: "Nathalie Valles",
-    color: "#DBEAFE",
-    accent: "#2563EB",
-    resources: 6,
-  },
-  {
-    id: "3",
-    title: "English",
-    code: "IMMGA1TD02",
-    professor: "Crystal Menninga",
-    color: "#FDE7E7",
-    accent: "#EF4444",
-    resources: 3,
-  },
-];
+type CourseSummary = {
+  name: string;
+  room: string | null;
+  campus: string | null;
+  nextStart: string | null;
+  nextEnd: string | null;
+  sessionCount: number;
+};
 
 export default function CoursesScreen() {
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  async function loadCourses() {
+    setLoading(true);
+    try {
+      const data = await getEvents();
+      setEvents(data);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadCourses();
+  }, []);
+
+  const courses = useMemo(() => buildCoursesFromEvents(events), [events]);
+
   return (
     <SafeAreaView style={styles.screen}>
       <AppHeader />
 
-      <View style={styles.pageTitleRow}>
-        <View>
-          <Text style={styles.kicker}>Course space</Text>
-          <Text style={styles.title}>My Courses</Text>
-        </View>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={loadCourses} />
+        }
+      >
+        <Text style={styles.title}>Courses</Text>
 
-        <TouchableOpacity style={styles.addButton}>
-          <Ionicons name="add" size={22} color="#FFFFFF" />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <View style={styles.summaryCard}>
-          <View>
-            <Text style={styles.summaryNumber}>3</Text>
-            <Text style={styles.summaryText}>Active courses</Text>
+        {loading ? (
+          <ActivityIndicator style={{ marginTop: 30 }} />
+        ) : courses.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Ionicons name="book-outline" size={34} color={colors.muted} />
+            <Text style={styles.emptyTitle}>No courses found</Text>
+            <Text style={styles.emptyText}>
+              Sync your timetable first to see your courses.
+            </Text>
           </View>
-
-          <View style={styles.summaryIcon}>
-            <Ionicons name="school-outline" size={28} color={colors.primary} />
-          </View>
-        </View>
-
-        <Text style={styles.sectionTitle}>Current semester</Text>
-
-        {courses.map((course) => (
-          <TouchableOpacity
-            key={course.id}
-            style={[styles.courseCard, { backgroundColor: course.color }]}
-          >
-            <View style={[styles.courseAccent, { backgroundColor: course.accent }]} />
-
-            <View style={{ flex: 1 }}>
-              <Text style={styles.courseTitle}>{course.title}</Text>
-              <Text style={styles.courseCode}>{course.code}</Text>
-
-              <View style={styles.metaRow}>
-                <Ionicons name="person-outline" size={14} color={colors.muted} />
-                <Text style={styles.metaText}>{course.professor}</Text>
+        ) : (
+          courses.map((course) => (
+            <TouchableOpacity
+              key={course.name}
+              style={styles.courseCard}
+              activeOpacity={0.85}
+              onPress={() =>
+                router.push({
+                  pathname: "/course/[courseName]",
+                  params: {
+                    courseName: course.name,
+                    room: course.room || "",
+                    campus: course.campus || "",
+                    nextStart: course.nextStart || "",
+                    nextEnd: course.nextEnd || "",
+                    sessionCount: String(course.sessionCount),
+                  },
+                })
+              }
+            >
+              <View style={styles.courseIcon}>
+                <Ionicons name="book-outline" size={22} color={colors.blue} />
               </View>
 
-              <View style={styles.metaRow}>
-                <Ionicons name="folder-open-outline" size={14} color={colors.muted} />
-                <Text style={styles.metaText}>{course.resources} resources</Text>
-              </View>
-            </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.courseName} numberOfLines={2}>
+                  {course.name}
+                </Text>
 
-            <Ionicons name="chevron-forward" size={20} color={colors.muted} />
-          </TouchableOpacity>
-        ))}
+                <Text style={styles.courseMeta}>
+                  {course.nextStart && course.nextEnd
+                    ? `${course.nextStart} – ${course.nextEnd}`
+                    : "No upcoming session"}
+                  {course.room ? ` · ${course.room}` : ""}
+                </Text>
+
+                <Text style={styles.courseSub}>
+                  {course.sessionCount} timetable session
+                  {course.sessionCount > 1 ? "s" : ""}
+                </Text>
+              </View>
+
+              <Ionicons
+                name="chevron-forward"
+                size={22}
+                color={colors.muted}
+              />
+            </TouchableOpacity>
+          ))
+        )}
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function buildCoursesFromEvents(events: EventItem[]): CourseSummary[] {
+  const now = new Date();
+
+  const grouped = new Map<string, EventItem[]>();
+
+  for (const event of events) {
+    const name =
+      event.course ||
+      event.title ||
+      "Untitled Course";
+
+    const key = name.trim();
+
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key)!.push(event);
+  }
+
+  return Array.from(grouped.entries())
+    .map(([name, courseEvents]) => {
+      const sorted = [...courseEvents].sort((a, b) => {
+        const aDate = new Date(a.startDateTime || "").getTime();
+        const bDate = new Date(b.startDateTime || "").getTime();
+        return aDate - bDate;
+      });
+
+      const next =
+        sorted.find((event) => {
+          const date = new Date(event.startDateTime || "");
+          return !Number.isNaN(date.getTime()) && date >= now;
+        }) || sorted[0];
+
+      return {
+        name,
+        room: next?.room || null,
+        campus: next?.location || null,
+        nextStart: next?.startTime || null,
+        nextEnd: next?.endTime || null,
+        sessionCount: courseEvents.length,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 const styles = StyleSheet.create({
@@ -102,99 +174,70 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     paddingHorizontal: 18,
   },
-  pageTitleRow: {
-    marginTop: 14,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  kicker: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  title: {
-    color: colors.text,
-    fontSize: 30,
-    fontWeight: "900",
-    marginTop: 2,
-  },
-  addButton: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.full,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   content: {
     paddingBottom: 130,
   },
-  summaryCard: {
-    marginTop: 20,
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    padding: 20,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: "#EEF2F7",
-  },
-  summaryNumber: {
+  title: {
     fontSize: 34,
     fontWeight: "900",
     color: colors.text,
+    marginTop: 18,
+    marginBottom: 18,
   },
-  summaryText: {
-    color: colors.muted,
-    fontWeight: "700",
+  courseCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginBottom: 12,
   },
-  summaryIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: radius.lg,
-    backgroundColor: "#F1F5F9",
+  courseIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: "#DBEAFE",
     alignItems: "center",
     justifyContent: "center",
   },
-  sectionTitle: {
-    marginTop: 24,
-    marginBottom: 12,
+  courseName: {
     fontSize: 18,
     fontWeight: "900",
     color: colors.text,
   },
-  courseCard: {
-    borderRadius: radius.lg,
-    padding: 18,
-    marginBottom: 14,
-    flexDirection: "row",
-    gap: 14,
-    alignItems: "center",
+  courseMeta: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.muted,
+    marginTop: 5,
   },
-  courseAccent: {
-    width: 5,
-    height: 64,
-    borderRadius: radius.full,
-  },
-  courseTitle: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: "900",
-  },
-  courseCode: {
+  courseSub: {
+    fontSize: 12,
+    fontWeight: "700",
     color: colors.muted,
     marginTop: 4,
-    fontWeight: "700",
   },
-  metaRow: {
-    flexDirection: "row",
+  emptyCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.xl,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
     alignItems: "center",
-    gap: 6,
-    marginTop: 8,
   },
-  metaText: {
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "900",
+    color: colors.text,
+    marginTop: 12,
+  },
+  emptyText: {
+    fontSize: 14,
     color: colors.muted,
-    fontSize: 13,
+    textAlign: "center",
+    marginTop: 6,
   },
 });

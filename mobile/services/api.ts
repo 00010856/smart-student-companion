@@ -135,3 +135,44 @@ export async function getWalkTime(
     return null;
   }
 }
+
+export type CourseMaterial = {
+  name: string;
+  path: string;
+};
+
+export async function getCourseMaterials(
+  courseName: string
+): Promise<CourseMaterial[]> {
+  const res = await fetch(
+    `${API_BASE}/api/materials/${encodeURIComponent(
+      courseName.trim().toLowerCase()
+    )}`
+  );
+
+  if (!res.ok) return [];
+
+  return res.json();
+}
+
+export async function scrapeCourseMaterials(courseName: string) {
+  const user = requireCurrentUser();
+
+  const res = await fetch(`${API_BASE}/api/materials/scrape`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      username: user.username,
+      password: user.password,
+      courseName: courseName.trim().toLowerCase(),
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to start Moodle material sync");
+  }
+
+  return res.json();
+}
