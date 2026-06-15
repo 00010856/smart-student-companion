@@ -6,6 +6,8 @@ import { radius } from "../styles/radius";
 import { EventItem } from "../types/event";
 import { formatTime } from "../utils/time";
 
+import { router } from "expo-router";
+
 function formatDate(value: string) {
   const date = new Date(value);
 
@@ -75,15 +77,36 @@ export default function SelectedCourseCard({ event }: { event: EventItem }) {
       </View>
 
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.secondaryButton}>
+        <TouchableOpacity
+          style={styles.secondaryButton}
+          onPress={() =>
+            router.push({
+              pathname: "/course/[courseName]",
+              params: {
+                courseName: event.course || event.title || "",
+                room: event.room || "",
+                nextStart: event.startTime || "",
+                nextEnd: event.endTime || "",
+              },
+            })
+          }
+        >
           <Ionicons name="document-text-outline" size={20} color={colors.text} />
-
           <Text style={styles.secondaryText}>Resources</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.primaryButton}>
-          <Ionicons name="navigate-outline" size={20} color="#FFFFFF" />
-
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={() =>
+            router.push({
+              pathname: "/(tabs)/map",
+              params: {
+                to: event.room || "",
+              },
+            })
+          }
+        >
+          <Ionicons name="navigate-outline" size={22} color="#FFFFFF" />
           <Text style={styles.primaryText}>Campus Map</Text>
         </TouchableOpacity>
       </View>

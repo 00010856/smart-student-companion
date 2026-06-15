@@ -21,9 +21,19 @@ const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const DAY_SHORT = ["MON", "TUE", "WED", "THU", "FRI"];
 
 const START_HOUR = 8;
-const END_HOUR = 18;
-const HOUR_HEIGHT = 42;
-const GRID_BODY_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
+const END_HOUR = 20;
+const GRID_BODY_HEIGHT = 390;
+const HOUR_HEIGHT = GRID_BODY_HEIGHT / (END_HOUR - START_HOUR);
+
+const TIME_LABELS = [
+  "08:00",
+  "10:00",
+  "12:00",
+  "14:00",
+  "16:00",
+  "18:00",
+  "20:00",
+];
 
 const COURSE_COLORS = [
   { bg: "#DDF3E8", border: "#22C55E" },
@@ -96,7 +106,7 @@ function getEventDay(event: EventItem) {
 }
 
 function getSafeCourseName(event: EventItem) {
-  return event.course || event.title || "Untitled course";
+  return event.course || (event as any).title || "Untitled course";
 }
 
 function getSafeRoom(event: EventItem) {
@@ -105,11 +115,7 @@ function getSafeRoom(event: EventItem) {
 
 function buildCourseColorMap(events: EventItem[]) {
   const uniqueCourses = Array.from(
-    new Set(
-      events
-        .map((event) => getSafeCourseName(event).trim())
-        .filter(Boolean)
-    )
+    new Set(events.map((event) => getSafeCourseName(event).trim()).filter(Boolean))
   ).sort();
 
   const map: Record<string, { bg: string; border: string }> = {};
@@ -379,13 +385,11 @@ export default function ScheduleScreen() {
 
             <View style={styles.gridBody}>
               <View style={styles.timeLabels}>
-                {["08:00", "10:00", "12:00", "14:00", "16:00", "18:00"].map(
-                  (time) => (
-                    <Text key={time} style={styles.timeLabel}>
-                      {time}
-                    </Text>
-                  )
-                )}
+                {TIME_LABELS.map((time) => (
+                  <Text key={time} style={styles.timeLabel}>
+                    {time}
+                  </Text>
+                ))}
               </View>
 
               <View style={styles.gridColumns}>
@@ -397,13 +401,17 @@ export default function ScheduleScreen() {
                         const start = getRoundedDecimal(event.startTime);
                         const end = getRoundedDecimal(event.endTime);
 
-                        const top = Math.max(
-                          (start - START_HOUR) * HOUR_HEIGHT,
-                          0
-                        );
+                        if (end <= START_HOUR || start >= END_HOUR) {
+                          return null;
+                        }
+
+                        const safeStart = Math.max(start, START_HOUR);
+                        const safeEnd = Math.min(end, END_HOUR);
+
+                        const top = (safeStart - START_HOUR) * HOUR_HEIGHT;
                         const height = Math.max(
-                          (end - start) * HOUR_HEIGHT,
-                          58
+                          (safeEnd - safeStart) * HOUR_HEIGHT,
+                          34
                         );
 
                         const courseColor =
@@ -639,7 +647,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 8,
-    minHeight: GRID_BODY_HEIGHT + 48,
+    height: GRID_BODY_HEIGHT + 48,
   },
   gridHeader: {
     flexDirection: "row",
@@ -668,6 +676,7 @@ const styles = StyleSheet.create({
   },
   timeLabels: {
     width: 40,
+    height: GRID_BODY_HEIGHT,
     justifyContent: "space-between",
   },
   timeLabel: {
@@ -677,6 +686,7 @@ const styles = StyleSheet.create({
   gridColumns: {
     flex: 1,
     flexDirection: "row",
+    height: GRID_BODY_HEIGHT,
   },
   gridColumn: {
     flex: 1,
@@ -691,6 +701,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
     borderRadius: 6,
     padding: 4,
+    overflow: "hidden",
   },
   weekEventSelected: {
     borderColor: colors.primary,
