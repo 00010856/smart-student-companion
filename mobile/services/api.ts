@@ -1,9 +1,25 @@
+import { Platform } from "react-native";
 import { EventItem } from "../types/event";
 import { getCurrentUser, requireCurrentUser } from "./auth";
 import { NotificationItem } from "../types/notification";
 import { Campus, RoomLocation, WalkEstimate } from "../types/campus";
 
-export const API_BASE = "http://localhost:5039";
+// Where the .NET backend lives, resolved per platform:
+//   - web / iOS simulator: "localhost" reaches the host machine directly.
+//   - Android emulator:    "10.0.2.2" is the emulator's alias for the host.
+//   - physical device:     neither works — the phone must reach the PC over the
+//                          LAN, so set LAN_API_BASE below to the PC's IP
+//                          (e.g. "http://10.188.26.7:5039") and the backend must
+//                          listen on 0.0.0.0.
+const LAN_API_BASE = ""; // e.g. "http://10.188.26.7:5039" for a real phone
+
+export const API_BASE =
+  LAN_API_BASE ||
+  Platform.select({
+    android: "http://10.0.2.2:5039",
+    default: "http://localhost:5039", // web, iOS simulator
+  })!;
+
 
 export async function getEvents(): Promise<EventItem[]> {
   const user = requireCurrentUser();
