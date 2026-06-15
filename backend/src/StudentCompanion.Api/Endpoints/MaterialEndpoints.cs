@@ -21,37 +21,57 @@ public static class MaterialEndpoints
                 {
                     courseName = courseName.Trim().ToLowerInvariant();
                     var course =
-                        await context.Courses.FirstOrDefaultAsync(course =>
-                            course.Name == courseName);
+                        await context.Courses.AsSplitQuery()
+                            .Select(c => new
+                            {
+                                c.Name,
+                                EventsStart = c.Events.Select(e => e.StartTime),
+                                FileNames = c.Materials.Select(m => m.Title),
+                                Professors = c.Events
+                                    .Where(e => e.Professor != null)
+                                    .Select(e => e.Professor!.FullName)
+                                    .Distinct()
+                            })
+                            .FirstOrDefaultAsync(course =>
+                                course.Name == courseName);
 
                     if (course is null)
                     {
                         return Results.NotFound();
                     }
 
-                    var fileNames = await context.Materials
-                        .Where(m => m.CourseId == course.Id)
-                        .Select(m => m.Title)
-                        .ToArrayAsync();
-
-                    var result = fileNames
-                        .Select(fileName => new CourseMaterialResult
+                    var courseFiles = course.FileNames
+                        .Select(fileName => new CourseMaterial
                         (
                             Name: courseName,
                             Path: Path.Combine("course-materials", courseName,
                                 fileName)
-                        )).ToArray();
+                        ))
+                        .ToArray();
+                    
+                    var completedEventsCount =
+                        course.EventsStart.Count(dt => dt < DateTime.Now);
+
+                    var result = new CourseMaterialResult
+                    {
+                        CourseName = course.Name,
+                        Professors = course.Professors.ToArray(),
+                        TotalSessions = course.EventsStart.Count(),
+                        CompletedSessions = completedEventsCount,
+                        ProgressPercent = (int)Math.Round(
+                            100.0 * completedEventsCount
+                            / course.EventsStart.Count()),
+                        Materials = courseFiles
+                    };
 
                     return Results.Ok(result);
                 })
-            .Produces<CourseMaterialResult[]>(StatusCodes.Status200OK)
+            .Produces<CourseMaterialResult[]>()
             .Produces(StatusCodes.Status404NotFound)
             .WithName("GetCourseMaterials")
             .WithSummary("Get Course Materials")
             .WithDescription(
                 "Gets materials of a specific course. If the course is not found, 404 error is returned.");
-
-        ;
 
         app.MapPost("/scrape", async (GetCourseMaterialsRequest request,
                 [FromServices] IValidator<GetCourseMaterialsRequest> validator,
