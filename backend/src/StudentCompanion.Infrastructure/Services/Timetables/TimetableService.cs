@@ -126,11 +126,8 @@ public class TimetableService : ITimetableService
         var inserted = await _context.SaveChangesAsync();
         _logger.LogInformation("{Inserted} rows affected.", inserted);
 
-        var message =
-            $"Successfully read your timetable from week {ISOWeek.GetWeekOfYear(request.FromDate)} " +
-            $"to week {ISOWeek.GetWeekOfYear(request.ToDate)}";
         await _notificationService.InsertSuccessNotification(request.Username,
-            message);
+            "Successfully read your timetable");
     }
 
     private static string Normalize(string value)

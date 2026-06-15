@@ -6,7 +6,5 @@ Content-Type: application/json
 
 {
   "username": "",
-  "password": "",
-  "fromDate": "2025-11-01T07:51:39.354Z",
-  "toDate": "2026-02-01T07:51:39.354Z"
+  "password": ""
 }
