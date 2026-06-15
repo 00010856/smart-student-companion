@@ -153,17 +153,20 @@ export type CourseMaterialDetail = {
 export async function getCourseMaterials(
   courseName: string
 ): Promise<CourseMaterialDetail | null> {
-  const res = await fetch(
-    `${API_BASE}/api/materials/${encodeURIComponent(
-      courseName.trim().toLowerCase()
-    )}`
-  );
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/materials/${encodeURIComponent(
+        courseName.trim().toLowerCase()
+      )}`
+    );
 
-  if (!res.ok) return null;
+    if (!res.ok) return null;
 
-  return res.json();
+    return await res.json();
+  } catch {
+    return null;
+  }
 }
-
 export async function scrapeCourseMaterials(courseName: string) {
   const user = requireCurrentUser();
 

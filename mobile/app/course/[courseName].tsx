@@ -84,8 +84,8 @@ export default function CourseMaterialScreen() {
                     updatedDetail?.materials ?? [];
 
                 if (
-                    updatedMaterials.length !== beforeCount ||
-                    updatedMaterials.length > 0
+                    updatedDetail &&
+                    updatedMaterials.length > beforeCount
                 ) {
                     setCourseDetail(updatedDetail);
                     break;
@@ -103,7 +103,9 @@ export default function CourseMaterialScreen() {
                             msg.includes("material") &&
                             (
                                 msg.includes("found") ||
-                                msg.includes("updated")
+                                msg.includes("updated") ||
+                                msg.includes("inserted") ||
+                                msg.includes("no new")
                             )
                         );
                     });
@@ -252,7 +254,7 @@ function MaterialCard({ material }: { material: CourseMaterial }) {
     const type = getMaterialType(fileName);
 
     function openMaterial() {
-        const url = `${API_BASE}/${material.path}`;
+        const url = `${API_BASE}/${encodeURI(material.path)}`;
         Linking.openURL(url);
     }
 

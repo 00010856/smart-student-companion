@@ -123,7 +123,7 @@ function buildCoursesFromEvents(events: EventItem[]): CourseSummary[] {
   const grouped = new Map<string, EventItem[]>();
 
   for (const event of events) {
-    const name = event.course || event.title || "";
+    const name = event.course || "";
 
     if (
       !name ||
