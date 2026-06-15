@@ -141,16 +141,25 @@ export type CourseMaterial = {
   path: string;
 };
 
+export type CourseMaterialDetail = {
+  courseName: string;
+  professors: string[];
+  progressPercent: number;
+  completedSessions: number;
+  totalSessions: number;
+  materials: CourseMaterial[];
+};
+
 export async function getCourseMaterials(
   courseName: string
-): Promise<CourseMaterial[]> {
+): Promise<CourseMaterialDetail | null> {
   const res = await fetch(
     `${API_BASE}/api/materials/${encodeURIComponent(
       courseName.trim().toLowerCase()
     )}`
   );
 
-  if (!res.ok) return [];
+  if (!res.ok) return null;
 
   return res.json();
 }

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -17,12 +17,14 @@ import AppHeader from "../../components/AppHeader";
 import {
     API_BASE,
     CourseMaterial,
+    CourseMaterialDetail,
     getCourseMaterials,
+    getNotifications,
     scrapeCourseMaterials,
 } from "../../services/api";
 import { colors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
-import { router } from "expo-router";
+
 
 export default function CourseMaterialScreen() {
     const params = useLocalSearchParams<{
@@ -35,15 +37,26 @@ export default function CourseMaterialScreen() {
     }>();
 
     const courseName = String(params.courseName || "");
-    const [materials, setMaterials] = useState<CourseMaterial[]>([]);
+
+    const [courseDetail, setCourseDetail] =
+        useState<CourseMaterialDetail | null>(null);
     const [loading, setLoading] = useState(true);
     const [syncing, setSyncing] = useState(false);
 
+    const materials = courseDetail?.materials ?? [];
+    const professors = courseDetail?.professors ?? [];
+    const progress = courseDetail?.progressPercent ?? 0;
+    const completedSessions = courseDetail?.completedSessions ?? 0;
+    const totalSessions = courseDetail?.totalSessions ?? 0;
+
     async function loadMaterials() {
+        if (!courseName) return;
+
         setLoading(true);
+
         try {
             const data = await getCourseMaterials(courseName);
-            setMaterials(data);
+            setCourseDetail(data);
         } finally {
             setLoading(false);
         }
@@ -55,19 +68,65 @@ export default function CourseMaterialScreen() {
         setSyncing(true);
 
         try {
+            const beforeCount = materials.length;
+
             await scrapeCourseMaterials(courseName);
 
-            setTimeout(async () => {
-                await loadMaterials();
-                setSyncing(false);
-            }, 3000);
+            for (let i = 0; i < 10; i++) {
+                await new Promise((resolve) =>
+                    setTimeout(resolve, 2000)
+                );
+
+                const updatedDetail =
+                    await getCourseMaterials(courseName);
+
+                const updatedMaterials =
+                    updatedDetail?.materials ?? [];
+
+                if (
+                    updatedMaterials.length !== beforeCount ||
+                    updatedMaterials.length > 0
+                ) {
+                    setCourseDetail(updatedDetail);
+                    break;
+                }
+
+                const notifications =
+                    await getNotifications();
+
+                const materialUpdated =
+                    notifications.some((n) => {
+                        const msg =
+                            n.message.toLowerCase();
+
+                        return (
+                            msg.includes("material") &&
+                            (
+                                msg.includes("found") ||
+                                msg.includes("updated")
+                            )
+                        );
+                    });
+
+                if (materialUpdated) {
+                    setCourseDetail(updatedDetail);
+                    break;
+                }
+            }
+
+            await loadMaterials();
         } catch (error) {
+            console.log(
+                "Failed to sync materials",
+                error
+            );
+        } finally {
             setSyncing(false);
         }
     }
 
     useEffect(() => {
-        if (courseName) loadMaterials();
+        loadMaterials();
     }, [courseName]);
 
     return (
@@ -81,23 +140,18 @@ export default function CourseMaterialScreen() {
                     <RefreshControl refreshing={loading} onRefresh={loadMaterials} />
                 }
             >
-
                 <View style={styles.backRow}>
                     <TouchableOpacity onPress={() => router.back()}>
-                        <Ionicons
-                            name="chevron-back"
-                            size={28}
-                            color={colors.blue}
-                        />
+                        <Ionicons name="chevron-back" size={28} color={colors.blue} />
                     </TouchableOpacity>
                 </View>
 
                 <Text style={styles.courseCode}>COURSE</Text>
-                <Text style={styles.title}>{courseName}</Text>
+                <Text style={styles.title}>
+                    {courseDetail?.courseName || courseName}
+                </Text>
 
                 <View style={styles.metaRow}>
-
-
                     {!!params.room && (
                         <>
                             <Ionicons
@@ -111,30 +165,24 @@ export default function CourseMaterialScreen() {
                 </View>
 
                 <View style={styles.infoCard}>
-                    <Text style={styles.cardLabel}>TIMETABLE SESSIONS</Text>
-                    <Text style={styles.infoValue}>{params.sessionCount || "0"}</Text>
+                    <Text style={styles.cardLabel}>COURSE PROGRESS</Text>
+
+                    <Text style={styles.infoValue}>{progress}%</Text>
+
                     <Text style={styles.infoText}>
-                        Sessions found from synchronized timetable data.
+                        {completedSessions} of {totalSessions} sessions completed.
                     </Text>
-                </View>
 
-                <View style={styles.twoColumn}>
-                    <View style={styles.smallCardActive}>
-                        <Text style={styles.cardLabel}>RECENT CLASS</Text>
-                        <Text style={styles.placeholderTitle}>Coming soon</Text>
-                        <Text style={styles.placeholderText}>
-                            waiting for backend
-                        </Text>
-                    </View>
-
-                    <View style={styles.smallCard}>
-                        <Text style={styles.cardLabel}>UPCOMING DEADLINE</Text>
-                        <Text style={styles.placeholderTitle}>Coming soon</Text>
-                        <Text style={styles.placeholderText}>
-                            waiting for backend
-                        </Text>
+                    <View style={styles.progressTrack}>
+                        <View
+                            style={[
+                                styles.progressFill,
+                                { width: `${Math.max(0, Math.min(progress, 100))}%` },
+                            ]}
+                        />
                     </View>
                 </View>
+
 
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Learning Materials</Text>
@@ -154,10 +202,7 @@ export default function CourseMaterialScreen() {
                     <ActivityIndicator style={{ marginTop: 24 }} />
                 ) : materials.length > 0 ? (
                     materials.map((material, index) => (
-                        <MaterialCard
-                            key={`${material.path}-${index}`}
-                            material={material}
-                        />
+                        <MaterialCard key={`${material.path}-${index}`} material={material} />
                     ))
                 ) : (
                     <View style={styles.emptyCard}>
@@ -175,13 +220,28 @@ export default function CourseMaterialScreen() {
 
                 <Text style={styles.sectionTitle}>Primary Instructor</Text>
 
-                <View style={styles.emptyCard}>
-                    <Ionicons name="person-outline" size={32} color={colors.muted} />
-                    <Text style={styles.emptyTitle}>Instructor not available yet</Text>
-                    <Text style={styles.emptyText}>
-                        This will be loaded from the future course detail endpoint.
-                    </Text>
-                </View>
+                {professors.length > 0 ? (
+                    professors.map((professor) => (
+                        <View key={professor} style={styles.teacherCard}>
+                            <View style={styles.teacherAvatar}>
+                                <Ionicons name="person" size={22} color="#FFFFFF" />
+                            </View>
+
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.teacherName}>{professor}</Text>
+                                <Text style={styles.teacherMeta}>Course Instructor</Text>
+                            </View>
+                        </View>
+                    ))
+                ) : (
+                    <View style={styles.emptyCard}>
+                        <Ionicons name="person-outline" size={32} color={colors.muted} />
+                        <Text style={styles.emptyTitle}>Instructor not available</Text>
+                        <Text style={styles.emptyText}>
+                            No professor information found for this course.
+                        </Text>
+                    </View>
+                )}
             </ScrollView>
         </SafeAreaView>
     );
@@ -265,6 +325,10 @@ const styles = StyleSheet.create({
     content: {
         paddingBottom: 130,
     },
+    backRow: {
+        marginTop: 12,
+        marginBottom: 12,
+    },
     courseCode: {
         color: colors.blue,
         fontSize: 11,
@@ -315,6 +379,18 @@ const styles = StyleSheet.create({
         fontSize: 13,
         fontWeight: "700",
         marginTop: 4,
+    },
+    progressTrack: {
+        height: 6,
+        backgroundColor: "#E5E7EB",
+        borderRadius: 999,
+        marginTop: 14,
+        overflow: "hidden",
+    },
+    progressFill: {
+        height: 6,
+        backgroundColor: colors.blue,
+        borderRadius: 999,
     },
     twoColumn: {
         flexDirection: "row",
@@ -418,9 +494,34 @@ const styles = StyleSheet.create({
         marginTop: 4,
         textAlign: "center",
     },
-    backRow: {
-        marginTop: 12,
-        marginBottom: 12,
+    teacherCard: {
+        backgroundColor: colors.card,
+        borderRadius: radius.lg,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: "#E5E7EB",
+        marginBottom: 10,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
     },
-
+    teacherAvatar: {
+        width: 44,
+        height: 44,
+        borderRadius: 14,
+        backgroundColor: colors.primary,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    teacherName: {
+        color: colors.text,
+        fontSize: 15,
+        fontWeight: "900",
+    },
+    teacherMeta: {
+        color: colors.muted,
+        fontSize: 12,
+        fontWeight: "700",
+        marginTop: 3,
+    },
 });

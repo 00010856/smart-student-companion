@@ -99,13 +99,6 @@ export default function CoursesScreen() {
                   {course.name}
                 </Text>
 
-                <Text style={styles.courseMeta}>
-                  {course.nextStart && course.nextEnd
-                    ? `${course.nextStart} – ${course.nextEnd}`
-                    : "No upcoming session"}
-                  {course.room ? ` · ${course.room}` : ""}
-                </Text>
-
                 <Text style={styles.courseSub}>
                   {course.sessionCount} timetable session
                   {course.sessionCount > 1 ? "s" : ""}
@@ -127,14 +120,18 @@ export default function CoursesScreen() {
 
 function buildCoursesFromEvents(events: EventItem[]): CourseSummary[] {
   const now = new Date();
-
   const grouped = new Map<string, EventItem[]>();
 
   for (const event of events) {
-    const name =
-      event.course ||
-      event.title ||
-      "Untitled Course";
+    const name = event.course || event.title || "";
+
+    if (
+      !name ||
+      name.trim().toLowerCase() ===
+      "just an event. not a full course."
+    ) {
+      continue;
+    }
 
     const key = name.trim();
 
@@ -145,21 +142,21 @@ function buildCoursesFromEvents(events: EventItem[]): CourseSummary[] {
   return Array.from(grouped.entries())
     .map(([name, courseEvents]) => {
       const sorted = [...courseEvents].sort((a, b) => {
-        const aDate = new Date(a.startDateTime || "").getTime();
-        const bDate = new Date(b.startDateTime || "").getTime();
+        const aDate = new Date(a.startTime || "").getTime();
+        const bDate = new Date(b.startTime || "").getTime();
         return aDate - bDate;
       });
 
       const next =
         sorted.find((event) => {
-          const date = new Date(event.startDateTime || "");
+          const date = new Date(event.startTime || "");
           return !Number.isNaN(date.getTime()) && date >= now;
         }) || sorted[0];
 
       return {
         name,
         room: next?.room || null,
-        campus: next?.location || null,
+        campus: null,
         nextStart: next?.startTime || null,
         nextEnd: next?.endTime || null,
         sessionCount: courseEvents.length,
@@ -167,7 +164,6 @@ function buildCoursesFromEvents(events: EventItem[]): CourseSummary[] {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
