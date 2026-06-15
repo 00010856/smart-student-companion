@@ -89,15 +89,24 @@ public class TimetableService : ITimetableService
                 continue;
             }
 
+            var isCourse = scrapedEvents.Count(e =>
+                e.CourseName == scrapedEvent.CourseName) > 3;
+
             var course =
-                GetOrCreateCourseAsync(
+                isCourse ? GetOrCreateCourseAsync(
                     scrapedEvent.CourseName,
-                    courses);
+                    courses) : null;
+
+            var isProfessor = scrapedEvent.ProfessorName
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Length >= 2;
 
             var professor =
-                GetOrCreateProfessorAsync(
-                    scrapedEvent.ProfessorName,
-                    professors);
+                isProfessor
+                    ? GetOrCreateProfessorAsync(
+                        scrapedEvent.ProfessorName,
+                        professors)
+                    : null;
 
             user.LastSyncAt = DateTime.Now;
 
@@ -126,11 +135,8 @@ public class TimetableService : ITimetableService
         var inserted = await _context.SaveChangesAsync();
         _logger.LogInformation("{Inserted} rows affected.", inserted);
 
-        var message =
-            $"Successfully read your timetable from week {ISOWeek.GetWeekOfYear(request.FromDate)} " +
-            $"to week {ISOWeek.GetWeekOfYear(request.ToDate)}";
         await _notificationService.InsertSuccessNotification(request.Username,
-            message);
+            "Successfully read your timetable");
     }
 
     private static string Normalize(string value)

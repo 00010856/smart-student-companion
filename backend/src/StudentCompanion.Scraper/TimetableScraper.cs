@@ -58,10 +58,14 @@ public class TimetableScraper : ITimetableScraper
                     new() { Name = "ADE - Mon emploi du temps" })
                 .ClickAsync();
         });
+        
+        var fromYear = DateTime.Today.Month >= 6 ? DateTime.Today.Year -1 : DateTime.Today.Year;
+        var fromDate = new DateTime(fromYear, 9, 1);
+        var toDate = new DateTime(DateTime.Today.Year, 7, 15);
 
-        var startWeek = ISOWeek.GetWeekOfYear(request.FromDate);
+        var startWeek = ISOWeek.GetWeekOfYear(fromDate);
         var endWeek =
-            ISOWeek.GetWeekOfYear(request.ToDate) +
+            ISOWeek.GetWeekOfYear(toDate) +
             1; // increase one to get the last week
         var result = new List<ScrapedEvent>();
 
@@ -71,7 +75,7 @@ public class TimetableScraper : ITimetableScraper
              week != endWeek;
              week++)
         {
-            if (week > ISOWeek.GetWeeksInYear(request.FromDate.Year))
+            if (week > ISOWeek.GetWeeksInYear(fromDate.Year))
             {
                 week = 1; // start parsing from the new year
             }

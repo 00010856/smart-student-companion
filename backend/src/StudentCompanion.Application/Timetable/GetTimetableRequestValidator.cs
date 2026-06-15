@@ -12,12 +12,5 @@ public class GetTimetableRequestValidator
 
         RuleFor(x => x.Password)
             .NotEmpty();
-
-        RuleFor(x => x.FromDate)
-            .LessThan(x => x.ToDate)
-            .WithMessage("From date must be before to date");
-
-        RuleFor(x => x.ToDate)
-            .LessThanOrEqualTo(DateTime.UtcNow.AddMonths(6));
     }
 }
