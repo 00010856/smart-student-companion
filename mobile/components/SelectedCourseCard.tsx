@@ -101,7 +101,6 @@ export default function SelectedCourseCard({ event }: { event: EventItem }) {
             router.push({
               pathname: "/(tabs)/map",
               params: {
-                from: event.room || "",
                 to: event.room || "",
               },
             })

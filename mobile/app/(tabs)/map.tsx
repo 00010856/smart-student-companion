@@ -31,10 +31,26 @@ import { RoomLocation, WalkEstimate } from "../../types/campus";
 import { buildGoogleMapsUrl } from "../../utils/googleMaps";
 import Svg, { Line } from "react-native-svg";
 import { MarkerPoint } from "@/data/mapMarkers";
+import { useLocalSearchParams } from "expo-router";
 
 export default function MapScreen() {
-  const [from, setFrom] = useState("MF105");
-  const [to, setTo] = useState("ME204");
+  const params = useLocalSearchParams<{
+    from?: string;
+    to?: string;
+  }>();
+
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+
+  useEffect(() => {
+    if (params.from) {
+      setFrom(String(params.from));
+    }
+
+    if (params.to) {
+      setTo(String(params.to));
+    }
+  }, [params.from, params.to]);
 
   const [fromLocation, setFromLocation] = useState<RoomLocation | null>(null);
   const [toLocation, setToLocation] = useState<RoomLocation | null>(null);
@@ -202,12 +218,10 @@ export default function MapScreen() {
               goalLabel={toLocation?.rawCode || to}
               description={
                 toMap
-                  ? `After arriving at ${toLocation?.campusName}, find room ${
-                      toLocation?.rawCode || to
-                    } on this floor map.`
-                  : `Missing map for building ${
-                      toLocation?.building || "-"
-                    } floor ${toLocation?.floor ?? "-"}.`
+                  ? `After arriving at ${toLocation?.campusName}, find room ${toLocation?.rawCode || to
+                  } on this floor map.`
+                  : `Missing map for building ${toLocation?.building || "-"
+                  } floor ${toLocation?.floor ?? "-"}.`
               }
             />
           </>
@@ -219,11 +233,9 @@ export default function MapScreen() {
                 title="Campus overview"
                 image={campusOverviewMap}
                 routeMarkers={campusRouteMarkers}
-                description={`Move from building ${
-                  fromLocation?.building || "-"
-                } to building ${toLocation?.building || "-"} inside ${
-                  toLocation?.campusName || "campus"
-                }.`}
+                description={`Move from building ${fromLocation?.building || "-"
+                  } to building ${toLocation?.building || "-"} inside ${toLocation?.campusName || "campus"
+                  }.`}
               />
             )}
 
@@ -244,15 +256,12 @@ export default function MapScreen() {
               goalLabel={toLocation?.rawCode || to}
               description={
                 sameBuilding
-                  ? `Walk inside the same building to room ${
-                      toLocation?.rawCode || to
-                    }.`
+                  ? `Walk inside the same building to room ${toLocation?.rawCode || to
+                  }.`
                   : toMap
-                  ? `Find room ${
-                      toLocation?.rawCode || to
+                    ? `Find room ${toLocation?.rawCode || to
                     } on this floor map.`
-                  : `Missing map for building ${
-                      toLocation?.building || "-"
+                    : `Missing map for building ${toLocation?.building || "-"
                     } floor ${toLocation?.floor ?? "-"}.`
               }
             />
