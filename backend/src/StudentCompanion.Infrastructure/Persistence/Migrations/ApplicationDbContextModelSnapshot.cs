@@ -67,7 +67,7 @@ namespace StudentCompanion.Infrastructure.Persistence.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
-                    b.Property<int>("CourseId")
+                    b.Property<int?>("CourseId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("EndTime")
@@ -224,9 +224,7 @@ namespace StudentCompanion.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("StudentCompanion.Core.Entities.Course", "Course")
                         .WithMany("Events")
-                        .HasForeignKey("CourseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("CourseId");
 
                     b.HasOne("StudentCompanion.Core.Entities.Professor", "Professor")
                         .WithMany("Events")

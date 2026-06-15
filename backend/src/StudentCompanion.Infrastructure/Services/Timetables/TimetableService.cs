@@ -89,15 +89,24 @@ public class TimetableService : ITimetableService
                 continue;
             }
 
+            var isCourse = scrapedEvents.Count(e =>
+                e.CourseName == scrapedEvent.CourseName) > 3;
+
             var course =
-                GetOrCreateCourseAsync(
+                isCourse ? GetOrCreateCourseAsync(
                     scrapedEvent.CourseName,
-                    courses);
+                    courses) : null;
+
+            var isProfessor = scrapedEvent.ProfessorName
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Length >= 2;
 
             var professor =
-                GetOrCreateProfessorAsync(
-                    scrapedEvent.ProfessorName,
-                    professors);
+                isProfessor
+                    ? GetOrCreateProfessorAsync(
+                        scrapedEvent.ProfessorName,
+                        professors)
+                    : null;
 
             user.LastSyncAt = DateTime.Now;
 

@@ -8,9 +8,9 @@ public class Event
 
     public User User { get; set; }  = null!;
 
-    public int CourseId { get; set; }
+    public int? CourseId { get; set; }
 
-    public Course Course { get; set; }  = null!;
+    public Course? Course { get; set; }
 
     public int? ProfessorId { get; set; }
 

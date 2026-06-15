@@ -59,7 +59,9 @@ public static class TimetableEndpoints
                         .Where(e => e.User.UniversityUsername == username)
                         .Select(e => new TimetableResponse
                         {
-                            Course = e.Course.Name,
+                            Course = e.Course == null
+                                ? "Just an event. Not a full course."
+                                : e.Course.Name,
                             Professor = e.Professor != null
                                 ? e.Professor.FullName
                                 : "unknown",
