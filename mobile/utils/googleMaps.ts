@@ -57,6 +57,7 @@ export async function buildGoogleMapsUrl(params: {
     let origin = "";
 
     if (useCurrentLocation) {
+        try{
         const { status } = await Location.requestForegroundPermissionsAsync();
 
         if (status === "granted") {
@@ -73,6 +74,7 @@ export async function buildGoogleMapsUrl(params: {
                 origin = `${currentCoords.lat},${currentCoords.lng}`;
             }
         }
+    }catch{}
     }
 
     if (!origin) {
