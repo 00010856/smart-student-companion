@@ -50,11 +50,18 @@ export default function CourseMaterialScreen() {
     }
 
     async function handleSync() {
+        if (!courseName || syncing) return;
+
         setSyncing(true);
+
         try {
             await scrapeCourseMaterials(courseName);
-            setTimeout(loadMaterials, 1500);
-        } finally {
+
+            setTimeout(async () => {
+                await loadMaterials();
+                setSyncing(false);
+            }, 3000);
+        } catch (error) {
             setSyncing(false);
         }
     }
@@ -90,6 +97,7 @@ export default function CourseMaterialScreen() {
 
                 <View style={styles.metaRow}>
 
+
                     {!!params.room && (
                         <>
                             <Ionicons
@@ -115,7 +123,7 @@ export default function CourseMaterialScreen() {
                         <Text style={styles.cardLabel}>RECENT CLASS</Text>
                         <Text style={styles.placeholderTitle}>Coming soon</Text>
                         <Text style={styles.placeholderText}>
-                            waiting for backend from my perfect boyfriend's hardwork.
+                            waiting for backend
                         </Text>
                     </View>
 
@@ -123,7 +131,7 @@ export default function CourseMaterialScreen() {
                         <Text style={styles.cardLabel}>UPCOMING DEADLINE</Text>
                         <Text style={styles.placeholderTitle}>Coming soon</Text>
                         <Text style={styles.placeholderText}>
-                            waiting for backend from my perfect boyfriend's hardwork.
+                            waiting for backend
                         </Text>
                     </View>
                 </View>
@@ -131,7 +139,11 @@ export default function CourseMaterialScreen() {
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Learning Materials</Text>
 
-                    <TouchableOpacity onPress={handleSync}>
+                    <TouchableOpacity
+                        onPress={handleSync}
+                        disabled={syncing}
+                        style={{ opacity: syncing ? 0.5 : 1 }}
+                    >
                         <Text style={styles.viewAll}>
                             {syncing ? "Syncing..." : "Sync Moodle"}
                         </Text>
