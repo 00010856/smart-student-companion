@@ -60,11 +60,11 @@ public static class TimetableEndpoints
                         .Select(e => new TimetableResponse
                         {
                             Course = e.Course == null
-                                ? "Just an event. Not a full course."
+                                ? e.Title ?? "A temp event"
                                 : e.Course.Name,
                             Professor = e.Professor != null
                                 ? e.Professor.FullName
-                                : "unknown",
+                                : "No professor assigned for this class.",
                             Room = e.Room,
                             StartTime = e.StartTime,
                             EndTime = e.EndTime,

@@ -126,7 +126,10 @@ public class TimetableService : ITimetableService
 
                 EndTime = end,
 
-                SyncHash = hash
+                SyncHash = hash,
+                
+                // Title is only set if the course is null
+                Title = course is null ? scrapedEvent.CourseName : null
             };
 
             _context.Events.Add(entity);

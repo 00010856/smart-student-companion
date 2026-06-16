@@ -23,6 +23,9 @@ public class Event
     public DateTime EndTime { get; set; }
     
     public string? Color { get; set; }
+    
+    // Title is only set if the event is not part of the course
+    public string? Title { get; set; }
 
     public string SyncHash { get; set; }  = null!;
 }

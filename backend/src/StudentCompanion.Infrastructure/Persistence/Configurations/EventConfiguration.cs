@@ -21,6 +21,8 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(x => x.Color).HasMaxLength(40);
         builder.Property(x => x.Room).HasMaxLength(40);
 
+        builder.Property(x => x.Title).HasMaxLength(500);
+
         builder.Property(x => x.SyncHash).HasMaxLength(300);
         
         builder
