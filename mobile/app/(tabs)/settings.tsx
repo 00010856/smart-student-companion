@@ -377,7 +377,7 @@ function makeStyles(colors: Colors) {
       width: 58, height: 58, borderRadius: radius.full,
       backgroundColor: "#D9E8D8", alignItems: "center", justifyContent: "center",
     },
-    largeAvatarText: { fontSize: 22, fontWeight: "900", color: colors.text },
+    largeAvatarText: { fontSize: 22, fontWeight: "900", color: "#111827" },
     profileName: { color: colors.text, fontSize: 18, fontWeight: "900" },
     profileMeta: { color: colors.muted, marginTop: 4 },
     sectionTitle: { color: colors.text, fontSize: 18, fontWeight: "900", marginTop: 24, marginBottom: 12 },

@@ -723,11 +723,11 @@ function makeStyles(colors: Colors) {
     weekEventTitle: {
       fontSize: 9,
       fontWeight: "900",
-      color: colors.text,
+      color: "#0F172A",
     },
     weekEventMeta: {
       fontSize: 9,
-      color: colors.blue,
+      color: "#1D4ED8",
       marginTop: 4,
     },
     emptyCard: {

@@ -62,7 +62,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     },
     avatarText: {
       fontWeight: "900",
-      color: colors.text,
+      color: "#111827",
     },
     userName: {
       fontSize: 22,
