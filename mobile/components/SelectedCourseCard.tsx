@@ -1,12 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useMemo } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import { colors } from "../styles/colors";
+import { useColors } from "../styles/colors";
 import { radius } from "../styles/radius";
 import { EventItem } from "../types/event";
 import { formatTime } from "../utils/time";
-
-import { router } from "expo-router";
 
 function formatDate(value: string) {
   const date = new Date(value);
@@ -22,20 +22,23 @@ function formatDate(value: string) {
 
 function isExamEvent(event: EventItem) {
   const color = event.color?.toLowerCase() || "";
-  const text = `${event.course || event.title || ""} ${event.room || ""}`.toLowerCase();
+  const eventText = `${event.course || ""} ${event.room || ""}`.toLowerCase();
 
   return (
     color.includes("red") ||
     color.includes("#ff0000") ||
     color.includes("rgb(255, 0, 0)") ||
     color.includes("rgba(255, 0, 0") ||
-    text.includes("exam") ||
-    text.includes("examen") ||
-    text.includes("partiel")
+    eventText.includes("exam") ||
+    eventText.includes("examen") ||
+    eventText.includes("partiel")
   );
 }
 
 export default function SelectedCourseCard({ event }: { event: EventItem }) {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -47,7 +50,7 @@ export default function SelectedCourseCard({ event }: { event: EventItem }) {
       {isExamEvent(event) && <Text style={styles.examText}>EXAM</Text>}
 
       <Text numberOfLines={2} style={styles.title}>
-        {event.course || event.title || "Untitled course"}
+        {event.course || "Untitled course"}
       </Text>
 
       <View style={styles.infoContainer}>
@@ -80,10 +83,10 @@ export default function SelectedCourseCard({ event }: { event: EventItem }) {
         <TouchableOpacity
           style={styles.secondaryButton}
           onPress={() =>
-            router.push({
+            (router.push as any)({
               pathname: "/course/[courseName]",
               params: {
-                courseName: event.course || event.title || "",
+                courseName: event.course || "",
                 room: event.room || "",
                 nextStart: event.startTime || "",
                 nextEnd: event.endTime || "",
@@ -114,112 +117,114 @@ export default function SelectedCourseCard({ event }: { event: EventItem }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    marginTop: 14,
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-  },
+function makeStyles(colors: ReturnType<typeof useColors>) {
+  return StyleSheet.create({
+    card: {
+      marginTop: 14,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 16,
+    },
 
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
 
-  label: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: colors.text,
-  },
+    label: {
+      fontSize: 18,
+      fontWeight: "900",
+      color: colors.text,
+    },
 
-  pill: {
-    backgroundColor: "#E5E7EB",
-    color: colors.text,
-    fontSize: 11,
-    fontWeight: "900",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.full,
-    overflow: "hidden",
-  },
+    pill: {
+      backgroundColor: colors.border,
+      color: colors.text,
+      fontSize: 11,
+      fontWeight: "900",
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radius.full,
+      overflow: "hidden",
+    },
 
-  examText: {
-    color: "#EF4444",
-    fontSize: 18,
-    fontWeight: "900",
-    marginTop: 10,
-    marginBottom: -4,
-  },
+    examText: {
+      color: "#EF4444",
+      fontSize: 18,
+      fontWeight: "900",
+      marginTop: 10,
+      marginBottom: -4,
+    },
 
-  title: {
-    marginTop: 12,
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: "900",
-    color: colors.text,
-  },
+    title: {
+      marginTop: 12,
+      fontSize: 17,
+      lineHeight: 22,
+      fontWeight: "900",
+      color: colors.text,
+    },
 
-  infoContainer: {
-    marginTop: 10,
-    gap: 6,
-  },
+    infoContainer: {
+      marginTop: 10,
+      gap: 6,
+    },
 
-  infoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
+    infoRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
 
-  info: {
-    flex: 1,
-    color: colors.muted,
-    fontSize: 14,
-    fontWeight: "600",
-  },
+    info: {
+      flex: 1,
+      color: colors.muted,
+      fontSize: 14,
+      fontWeight: "600",
+    },
 
-  actions: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 16,
-  },
+    actions: {
+      flexDirection: "row",
+      gap: 10,
+      marginTop: 16,
+    },
 
-  primaryButton: {
-    flex: 1,
-    height: 48,
-    backgroundColor: colors.primary,
-    borderRadius: radius.lg,
-    justifyContent: "center",
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-  },
+    primaryButton: {
+      flex: 1,
+      height: 48,
+      backgroundColor: colors.primary,
+      borderRadius: radius.lg,
+      justifyContent: "center",
+      alignItems: "center",
+      flexDirection: "row",
+      gap: 8,
+    },
 
-  primaryText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "900",
-  },
+    primaryText: {
+      color: "#FFFFFF",
+      fontSize: 14,
+      fontWeight: "900",
+    },
 
-  secondaryButton: {
-    flex: 1,
-    height: 48,
-    backgroundColor: "#F5F5F5",
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: "center",
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-  },
+    secondaryButton: {
+      flex: 1,
+      height: 48,
+      backgroundColor: colors.bg,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      justifyContent: "center",
+      alignItems: "center",
+      flexDirection: "row",
+      gap: 8,
+    },
 
-  secondaryText: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: "900",
-  },
-});
+    secondaryText: {
+      color: colors.text,
+      fontSize: 14,
+      fontWeight: "900",
+    },
+  });
+}

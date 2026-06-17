@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import AppHeader from "../../components/AppHeader";
 import { getEvents } from "../../services/api";
-import { colors } from "../../styles/colors";
+import { useColors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { EventItem } from "../../types/event";
 
@@ -28,6 +28,9 @@ type CourseSummary = {
 };
 
 export default function CoursesScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -77,7 +80,7 @@ export default function CoursesScreen() {
               style={styles.courseCard}
               activeOpacity={0.85}
               onPress={() =>
-                router.push({
+                (router.push as any)({
                   pathname: "/course/[courseName]",
                   params: {
                     courseName: course.name,
@@ -164,76 +167,79 @@ function buildCoursesFromEvents(events: EventItem[]): CourseSummary[] {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    paddingHorizontal: 18,
-  },
-  content: {
-    paddingBottom: 130,
-  },
-  title: {
-    fontSize: 34,
-    fontWeight: "900",
-    color: colors.text,
-    marginTop: 18,
-    marginBottom: 18,
-  },
-  courseCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.xl,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    marginBottom: 12,
-  },
-  courseIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "#DBEAFE",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  courseName: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: colors.text,
-  },
-  courseMeta: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.muted,
-    marginTop: 5,
-  },
-  courseSub: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.muted,
-    marginTop: 4,
-  },
-  emptyCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.xl,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    alignItems: "center",
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: colors.text,
-    marginTop: 12,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: colors.muted,
-    textAlign: "center",
-    marginTop: 6,
-  },
-});
+
+function makeStyles(colors: ReturnType<typeof useColors>) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.bg,
+      paddingHorizontal: 18,
+    },
+    content: {
+      paddingBottom: 130,
+    },
+    title: {
+      fontSize: 34,
+      fontWeight: "900",
+      color: colors.text,
+      marginTop: 18,
+      marginBottom: 18,
+    },
+    courseCard: {
+      backgroundColor: colors.card,
+      borderRadius: radius.xl,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      marginBottom: 12,
+    },
+    courseIcon: {
+      width: 48,
+      height: 48,
+      borderRadius: 16,
+      backgroundColor: "#DBEAFE",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    courseName: {
+      fontSize: 18,
+      fontWeight: "900",
+      color: colors.text,
+    },
+    courseMeta: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: colors.muted,
+      marginTop: 5,
+    },
+    courseSub: {
+      fontSize: 12,
+      fontWeight: "700",
+      color: colors.muted,
+      marginTop: 4,
+    },
+    emptyCard: {
+      backgroundColor: colors.card,
+      borderRadius: radius.xl,
+      padding: 24,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: "center",
+    },
+    emptyTitle: {
+      fontSize: 18,
+      fontWeight: "900",
+      color: colors.text,
+      marginTop: 12,
+    },
+    emptyText: {
+      fontSize: 14,
+      color: colors.muted,
+      textAlign: "center",
+      marginTop: 6,
+    },
+  });
+}
