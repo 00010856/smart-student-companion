@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useMemo } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -10,7 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNotifications } from "../hooks/useNotifications";
-import { colors } from "../styles/colors";
+import { useColors } from "../styles/colors";
 import { radius } from "../styles/radius";
 import { NotificationType } from "../types/notification";
 
@@ -29,7 +30,7 @@ function timeAgo(iso: string): string {
   const minutes = Math.floor(diff / 60000);
   if (minutes < 1) return "Just now";
   if (minutes < 60) return `${minutes}m ago`;
-  
+
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
   return `${Math.floor(hours / 24)}d ago`;
@@ -37,6 +38,9 @@ function timeAgo(iso: string): string {
 
 export default function NotificationsScreen() {
   const router = useRouter();
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const { notifications, loading, markRead, markAllRead } = useNotifications();
 
   return (
@@ -74,8 +78,7 @@ export default function NotificationsScreen() {
           )}
 
           {notifications.map((notif) => {
-            const cfg =
-              TYPE_CONFIG[notif.type] ?? TYPE_CONFIG.reminder;
+            const cfg = TYPE_CONFIG[notif.type] ?? TYPE_CONFIG.reminder;
             return (
               <TouchableOpacity
                 key={notif.id}
@@ -109,94 +112,96 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    gap: 12,
-  },
-  backBtn: { padding: 4 },
-  title: {
-    flex: 1,
-    fontSize: 22,
-    fontWeight: "900",
-    color: colors.text,
-  },
-  markAll: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.blue,
-  },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  list: { paddingHorizontal: 18, paddingBottom: 40, gap: 10 },
-  empty: {
-    alignItems: "center",
-    paddingTop: 80,
-    gap: 8,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: colors.text,
-    marginTop: 8,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: colors.muted,
-    textAlign: "center",
-    maxWidth: 220,
-  },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    padding: 14,
-    flexDirection: "row",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: "#EEF2F7",
-  },
-  cardUnread: {
-    borderColor: colors.blue + "40",
-    backgroundColor: "#EFF6FF",
-  },
-  iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardBody: { flex: 1 },
-  cardRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  cardTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "900",
-    color: colors.text,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.blue,
-  },
-  cardMessage: {
-    fontSize: 13,
-    color: colors.muted,
-    marginTop: 3,
-    lineHeight: 18,
-  },
-  cardTime: {
-    fontSize: 11,
-    color: colors.softMuted,
-    marginTop: 6,
-  },
-});
+function makeStyles(colors: ReturnType<typeof useColors>) {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 18,
+      paddingVertical: 14,
+      gap: 12,
+    },
+    backBtn: { padding: 4 },
+    title: {
+      flex: 1,
+      fontSize: 22,
+      fontWeight: "900",
+      color: colors.text,
+    },
+    markAll: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: colors.blue,
+    },
+    center: { flex: 1, justifyContent: "center", alignItems: "center" },
+    list: { paddingHorizontal: 18, paddingBottom: 40, gap: 10 },
+    empty: {
+      alignItems: "center",
+      paddingTop: 80,
+      gap: 8,
+    },
+    emptyTitle: {
+      fontSize: 18,
+      fontWeight: "900",
+      color: colors.text,
+      marginTop: 8,
+    },
+    emptySubtitle: {
+      fontSize: 13,
+      color: colors.muted,
+      textAlign: "center",
+      maxWidth: 220,
+    },
+    card: {
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      padding: 14,
+      flexDirection: "row",
+      gap: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    cardUnread: {
+      borderColor: colors.blue + "40",
+      backgroundColor: colors.bg,
+    },
+    iconWrap: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.md,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    cardBody: { flex: 1 },
+    cardRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    cardTitle: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: "900",
+      color: colors.text,
+    },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.blue,
+    },
+    cardMessage: {
+      fontSize: 13,
+      color: colors.muted,
+      marginTop: 3,
+      lineHeight: 18,
+    },
+    cardTime: {
+      fontSize: 11,
+      color: colors.softMuted,
+      marginTop: 6,
+    },
+  });
+}

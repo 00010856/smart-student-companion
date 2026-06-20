@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { Stack } from "expo-router";
 import { useEffect } from "react";
+import { ThemeProvider } from "../contexts/ThemeContext";
 
 // Show notification banners even when the app is open
 Notifications.setNotificationHandler({
@@ -26,10 +27,12 @@ export default function Layout() {
   }, []);
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-      }}
-    />
+    <ThemeProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+        }}
+      />
+    </ThemeProvider>
   );
 }

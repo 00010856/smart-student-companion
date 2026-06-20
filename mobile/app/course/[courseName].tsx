@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
     ActivityIndicator,
     Linking,
@@ -22,11 +22,16 @@ import {
     getNotifications,
     scrapeCourseMaterials,
 } from "../../services/api";
-import { colors } from "../../styles/colors";
+import { useColors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 
+type Colors = ReturnType<typeof useColors>;
+type Styles = ReturnType<typeof makeStyles>;
 
 export default function CourseMaterialScreen() {
+    const colors = useColors();
+    const styles = useMemo(() => makeStyles(colors), [colors]);
+
     const params = useLocalSearchParams<{
         courseName?: string;
         room?: string;
@@ -131,6 +136,8 @@ export default function CourseMaterialScreen() {
         loadMaterials();
     }, [courseName]);
 
+    const progressWidth = `${Math.max(0, Math.min(progress, 100))}%` as `${number}%`;
+
     return (
         <SafeAreaView style={styles.screen}>
             <AppHeader />
@@ -179,12 +186,11 @@ export default function CourseMaterialScreen() {
                         <View
                             style={[
                                 styles.progressFill,
-                                { width: `${Math.max(0, Math.min(progress, 100))}%` },
+                                { width: progressWidth },
                             ]}
                         />
                     </View>
                 </View>
-
 
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Learning Materials</Text>
@@ -204,7 +210,12 @@ export default function CourseMaterialScreen() {
                     <ActivityIndicator style={{ marginTop: 24 }} />
                 ) : materials.length > 0 ? (
                     materials.map((material, index) => (
-                        <MaterialCard key={`${material.path}-${index}`} material={material} />
+                        <MaterialCard
+                            key={`${material.path}-${index}`}
+                            material={material}
+                            colors={colors}
+                            styles={styles}
+                        />
                     ))
                 ) : (
                     <View style={styles.emptyCard}>
@@ -215,7 +226,7 @@ export default function CourseMaterialScreen() {
                         />
                         <Text style={styles.emptyTitle}>No materials found</Text>
                         <Text style={styles.emptyText}>
-                            Tap “Sync Moodle” to retrieve materials for this course.
+                            Tap "Sync Moodle" to retrieve materials for this course.
                         </Text>
                     </View>
                 )}
@@ -249,7 +260,15 @@ export default function CourseMaterialScreen() {
     );
 }
 
-function MaterialCard({ material }: { material: CourseMaterial }) {
+function MaterialCard({
+    material,
+    colors,
+    styles,
+}: {
+    material: CourseMaterial;
+    colors: Colors;
+    styles: Styles;
+}) {
     const fileName = material.path.split("/").pop() || material.name;
     const type = getMaterialType(fileName);
 
@@ -318,212 +337,214 @@ function getMaterialType(fileName: string) {
     };
 }
 
-const styles = StyleSheet.create({
-    screen: {
-        flex: 1,
-        backgroundColor: colors.bg,
-        paddingHorizontal: 18,
-    },
-    content: {
-        paddingBottom: 130,
-    },
-    backRow: {
-        marginTop: 12,
-        marginBottom: 12,
-    },
-    courseCode: {
-        color: colors.blue,
-        fontSize: 11,
-        fontWeight: "900",
-        marginTop: 16,
-        letterSpacing: 0.5,
-    },
-    title: {
-        color: colors.text,
-        fontSize: 28,
-        fontWeight: "900",
-        marginTop: 6,
-    },
-    metaRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        marginTop: 8,
-        marginBottom: 18,
-    },
-    metaText: {
-        color: colors.muted,
-        fontSize: 13,
-        fontWeight: "700",
-        marginRight: 12,
-    },
-    infoCard: {
-        backgroundColor: colors.card,
-        borderRadius: radius.lg,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: "#E5E7EB",
-        marginBottom: 14,
-    },
-    cardLabel: {
-        color: colors.muted,
-        fontSize: 11,
-        fontWeight: "900",
-    },
-    infoValue: {
-        color: colors.text,
-        fontSize: 30,
-        fontWeight: "900",
-        marginTop: 6,
-    },
-    infoText: {
-        color: colors.muted,
-        fontSize: 13,
-        fontWeight: "700",
-        marginTop: 4,
-    },
-    progressTrack: {
-        height: 6,
-        backgroundColor: "#E5E7EB",
-        borderRadius: 999,
-        marginTop: 14,
-        overflow: "hidden",
-    },
-    progressFill: {
-        height: 6,
-        backgroundColor: colors.blue,
-        borderRadius: 999,
-    },
-    twoColumn: {
-        flexDirection: "row",
-        gap: 12,
-        marginBottom: 20,
-    },
-    smallCard: {
-        flex: 1,
-        backgroundColor: colors.card,
-        borderRadius: radius.lg,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: "#E5E7EB",
-    },
-    smallCardActive: {
-        flex: 1,
-        backgroundColor: colors.card,
-        borderRadius: radius.lg,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: "#E5E7EB",
-        borderLeftWidth: 4,
-        borderLeftColor: colors.blue,
-    },
-    placeholderTitle: {
-        color: colors.text,
-        fontSize: 15,
-        fontWeight: "900",
-        marginTop: 10,
-    },
-    placeholderText: {
-        color: colors.muted,
-        fontSize: 12,
-        fontWeight: "700",
-        marginTop: 4,
-    },
-    sectionHeader: {
-        flexDirection: "row",
-        alignItems: "center",
-        marginBottom: 10,
-    },
-    sectionTitle: {
-        flex: 1,
-        color: colors.text,
-        fontSize: 17,
-        fontWeight: "900",
-        marginBottom: 10,
-    },
-    viewAll: {
-        color: colors.blue,
-        fontSize: 12,
-        fontWeight: "900",
-    },
-    materialCard: {
-        backgroundColor: colors.card,
-        borderRadius: radius.lg,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: "#E5E7EB",
-        marginBottom: 10,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-    },
-    fileIcon: {
-        width: 40,
-        height: 40,
-        borderRadius: 12,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    materialTitle: {
-        color: colors.text,
-        fontSize: 14,
-        fontWeight: "900",
-    },
-    materialMeta: {
-        color: colors.muted,
-        fontSize: 12,
-        marginTop: 3,
-        fontWeight: "700",
-    },
-    emptyCard: {
-        backgroundColor: colors.card,
-        borderRadius: radius.lg,
-        padding: 20,
-        borderWidth: 1,
-        borderColor: "#E5E7EB",
-        alignItems: "center",
-        marginBottom: 18,
-    },
-    emptyTitle: {
-        color: colors.text,
-        fontSize: 16,
-        fontWeight: "900",
-        marginTop: 8,
-    },
-    emptyText: {
-        color: colors.muted,
-        fontSize: 13,
-        marginTop: 4,
-        textAlign: "center",
-    },
-    teacherCard: {
-        backgroundColor: colors.card,
-        borderRadius: radius.lg,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: "#E5E7EB",
-        marginBottom: 10,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-    },
-    teacherAvatar: {
-        width: 44,
-        height: 44,
-        borderRadius: 14,
-        backgroundColor: colors.primary,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    teacherName: {
-        color: colors.text,
-        fontSize: 15,
-        fontWeight: "900",
-    },
-    teacherMeta: {
-        color: colors.muted,
-        fontSize: 12,
-        fontWeight: "700",
-        marginTop: 3,
-    },
-});
+function makeStyles(colors: Colors) {
+    return StyleSheet.create({
+        screen: {
+            flex: 1,
+            backgroundColor: colors.bg,
+            paddingHorizontal: 18,
+        },
+        content: {
+            paddingBottom: 130,
+        },
+        backRow: {
+            marginTop: 12,
+            marginBottom: 12,
+        },
+        courseCode: {
+            color: colors.blue,
+            fontSize: 11,
+            fontWeight: "900",
+            marginTop: 16,
+            letterSpacing: 0.5,
+        },
+        title: {
+            color: colors.text,
+            fontSize: 28,
+            fontWeight: "900",
+            marginTop: 6,
+        },
+        metaRow: {
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            marginTop: 8,
+            marginBottom: 18,
+        },
+        metaText: {
+            color: colors.muted,
+            fontSize: 13,
+            fontWeight: "700",
+            marginRight: 12,
+        },
+        infoCard: {
+            backgroundColor: colors.card,
+            borderRadius: radius.lg,
+            padding: 16,
+            borderWidth: 1,
+            borderColor: colors.border,
+            marginBottom: 14,
+        },
+        cardLabel: {
+            color: colors.muted,
+            fontSize: 11,
+            fontWeight: "900",
+        },
+        infoValue: {
+            color: colors.text,
+            fontSize: 30,
+            fontWeight: "900",
+            marginTop: 6,
+        },
+        infoText: {
+            color: colors.muted,
+            fontSize: 13,
+            fontWeight: "700",
+            marginTop: 4,
+        },
+        progressTrack: {
+            height: 6,
+            backgroundColor: colors.border,
+            borderRadius: 999,
+            marginTop: 14,
+            overflow: "hidden",
+        },
+        progressFill: {
+            height: 6,
+            backgroundColor: colors.blue,
+            borderRadius: 999,
+        },
+        twoColumn: {
+            flexDirection: "row",
+            gap: 12,
+            marginBottom: 20,
+        },
+        smallCard: {
+            flex: 1,
+            backgroundColor: colors.card,
+            borderRadius: radius.lg,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: colors.border,
+        },
+        smallCardActive: {
+            flex: 1,
+            backgroundColor: colors.card,
+            borderRadius: radius.lg,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderLeftWidth: 4,
+            borderLeftColor: colors.blue,
+        },
+        placeholderTitle: {
+            color: colors.text,
+            fontSize: 15,
+            fontWeight: "900",
+            marginTop: 10,
+        },
+        placeholderText: {
+            color: colors.muted,
+            fontSize: 12,
+            fontWeight: "700",
+            marginTop: 4,
+        },
+        sectionHeader: {
+            flexDirection: "row",
+            alignItems: "center",
+            marginBottom: 10,
+        },
+        sectionTitle: {
+            flex: 1,
+            color: colors.text,
+            fontSize: 17,
+            fontWeight: "900",
+            marginBottom: 10,
+        },
+        viewAll: {
+            color: colors.blue,
+            fontSize: 12,
+            fontWeight: "900",
+        },
+        materialCard: {
+            backgroundColor: colors.card,
+            borderRadius: radius.lg,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: colors.border,
+            marginBottom: 10,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+        },
+        fileIcon: {
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            alignItems: "center",
+            justifyContent: "center",
+        },
+        materialTitle: {
+            color: colors.text,
+            fontSize: 14,
+            fontWeight: "900",
+        },
+        materialMeta: {
+            color: colors.muted,
+            fontSize: 12,
+            marginTop: 3,
+            fontWeight: "700",
+        },
+        emptyCard: {
+            backgroundColor: colors.card,
+            borderRadius: radius.lg,
+            padding: 20,
+            borderWidth: 1,
+            borderColor: colors.border,
+            alignItems: "center",
+            marginBottom: 18,
+        },
+        emptyTitle: {
+            color: colors.text,
+            fontSize: 16,
+            fontWeight: "900",
+            marginTop: 8,
+        },
+        emptyText: {
+            color: colors.muted,
+            fontSize: 13,
+            marginTop: 4,
+            textAlign: "center",
+        },
+        teacherCard: {
+            backgroundColor: colors.card,
+            borderRadius: radius.lg,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: colors.border,
+            marginBottom: 10,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+        },
+        teacherAvatar: {
+            width: 44,
+            height: 44,
+            borderRadius: 14,
+            backgroundColor: colors.primary,
+            alignItems: "center",
+            justifyContent: "center",
+        },
+        teacherName: {
+            color: colors.text,
+            fontSize: 15,
+            fontWeight: "900",
+        },
+        teacherMeta: {
+            color: colors.muted,
+            fontSize: 12,
+            fontWeight: "700",
+            marginTop: 3,
+        },
+    });
+}

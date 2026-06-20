@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -25,15 +26,20 @@ import {
 } from "../../data/mapAssets";
 import { getCampusRouteMarkers } from "../../data/campusRoutes";
 import { getRouteEstimate, resolveRoom } from "../../services/api";
-import { colors } from "../../styles/colors";
+import { useColors } from "../../styles/colors";
 import { radius } from "../../styles/radius";
 import { RoomLocation, WalkEstimate } from "../../types/campus";
 import { buildGoogleMapsUrl } from "../../utils/googleMaps";
 import Svg, { Line } from "react-native-svg";
 import { MarkerPoint } from "@/data/mapMarkers";
-import { useLocalSearchParams } from "expo-router";
+
+type Colors = ReturnType<typeof useColors>;
+type Styles = ReturnType<typeof makeStyles>;
 
 export default function MapScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const params = useLocalSearchParams<{
     from?: string;
     to?: string;
@@ -43,13 +49,8 @@ export default function MapScreen() {
   const [to, setTo] = useState("");
 
   useEffect(() => {
-    if (params.from) {
-      setFrom(String(params.from));
-    }
-
-    if (params.to) {
-      setTo(String(params.to));
-    }
+    if (params.from) setFrom(String(params.from));
+    if (params.to) setTo(String(params.to));
   }, [params.from, params.to]);
 
   const [fromLocation, setFromLocation] = useState<RoomLocation | null>(null);
@@ -91,7 +92,6 @@ export default function MapScreen() {
           toLocation: toResult,
           useCurrentLocation: true,
         });
-
         setGoogleMapsUrl(url);
       } else {
         setGoogleMapsUrl(null);
@@ -154,6 +154,8 @@ export default function MapScreen() {
             value={from}
             onChangeText={setFrom}
             icon="radio-button-on-outline"
+            colors={colors}
+            styles={styles}
           />
 
           <RoomInput
@@ -161,6 +163,8 @@ export default function MapScreen() {
             value={to}
             onChangeText={setTo}
             icon="location-outline"
+            colors={colors}
+            styles={styles}
           />
 
           <TouchableOpacity style={styles.button} onPress={handleFindRoute}>
@@ -252,11 +256,11 @@ export default function MapScreen() {
               goalLabel={toLocation?.rawCode || to}
               description={
                 toMap
-                  ? `After arriving at ${toLocation?.campusName}, find room ${toLocation?.rawCode || to
-                  } on this floor map.`
-                  : `Missing map for building ${toLocation?.building || "-"
-                  } floor ${toLocation?.floor ?? "-"}.`
+                  ? `After arriving at ${toLocation?.campusName}, find room ${toLocation?.rawCode || to} on this floor map.`
+                  : `Missing map for building ${toLocation?.building || "-"} floor ${toLocation?.floor ?? "-"}.`
               }
+              colors={colors}
+              styles={styles}
             />
           </>
         ) : (
@@ -267,9 +271,9 @@ export default function MapScreen() {
                 title="Campus overview"
                 image={campusOverviewMap}
                 routeMarkers={campusRouteMarkers}
-                description={`Move from building ${fromLocation?.building || "-"
-                  } to building ${toLocation?.building || "-"} inside ${toLocation?.campusName || "campus"
-                  }.`}
+                description={`Move from building ${fromLocation?.building || "-"} to building ${toLocation?.building || "-"} inside ${toLocation?.campusName || "campus"}.`}
+                colors={colors}
+                styles={styles}
               />
             )}
 
@@ -290,14 +294,13 @@ export default function MapScreen() {
               goalLabel={toLocation?.rawCode || to}
               description={
                 sameBuilding
-                  ? `Walk inside the same building to room ${toLocation?.rawCode || to
-                  }.`
+                  ? `Walk inside the same building to room ${toLocation?.rawCode || to}.`
                   : toMap
-                    ? `Find room ${toLocation?.rawCode || to
-                    } on this floor map.`
-                    : `Missing map for building ${toLocation?.building || "-"
-                    } floor ${toLocation?.floor ?? "-"}.`
+                  ? `Find room ${toLocation?.rawCode || to} on this floor map.`
+                  : `Missing map for building ${toLocation?.building || "-"} floor ${toLocation?.floor ?? "-"}.`
               }
+              colors={colors}
+              styles={styles}
             />
           </>
         )}
@@ -305,8 +308,8 @@ export default function MapScreen() {
         {fromLocation && toLocation && (
           <>
             <Text style={styles.sectionTitle}>Route details</Text>
-            <LocationCard title="Origin" location={fromLocation} />
-            <LocationCard title="Destination" location={toLocation} />
+            <LocationCard title="Origin" location={fromLocation} styles={styles} />
+            <LocationCard title="Destination" location={toLocation} styles={styles} />
           </>
         )}
       </ScrollView>
@@ -317,6 +320,7 @@ export default function MapScreen() {
         zoom={zoom}
         setZoom={setZoom}
         onClose={() => setModalMap(null)}
+        styles={styles}
       />
     </SafeAreaView>
   );
@@ -328,15 +332,16 @@ function CampusOverviewStep({
   image,
   routeMarkers,
   description,
+  colors,
+  styles,
 }: {
   number: string;
   title: string;
   image: any;
-  routeMarkers: {
-    start: MarkerPoint;
-    goal: MarkerPoint;
-  } | null;
+  routeMarkers: { start: MarkerPoint; goal: MarkerPoint } | null;
   description: string;
+  colors: Colors;
+  styles: Styles;
 }) {
   return (
     <View style={styles.stepCard}>
@@ -352,10 +357,9 @@ function CampusOverviewStep({
 
         {routeMarkers && (
           <>
-            <DynamicRoute start={routeMarkers.start} goal={routeMarkers.goal} />
-
-            <OverviewPin marker={routeMarkers.start} label="S" type="start" />
-            <OverviewPin marker={routeMarkers.goal} label="G" type="goal" />
+            <DynamicRoute start={routeMarkers.start} goal={routeMarkers.goal} colors={colors} />
+            <OverviewPin marker={routeMarkers.start} label="S" type="start" colors={colors} />
+            <OverviewPin marker={routeMarkers.goal} label="G" type="goal" colors={colors} />
           </>
         )}
       </View>
@@ -376,6 +380,8 @@ function MapStep({
   startLabel,
   goalLabel,
   description,
+  colors,
+  styles,
 }: {
   number: string;
   title: string;
@@ -387,6 +393,8 @@ function MapStep({
   startLabel?: string;
   goalLabel?: string;
   description: string;
+  colors: Colors;
+  styles: Styles;
 }) {
   return (
     <View style={styles.stepCard}>
@@ -394,7 +402,6 @@ function MapStep({
         <Text style={styles.stepTitle}>
           {number}. {title}
         </Text>
-
         <Text style={styles.badge}>{badge}</Text>
       </View>
 
@@ -406,6 +413,8 @@ function MapStep({
             goalMarker={goalMarker}
             startLabel={startLabel}
             goalLabel={goalLabel}
+            colors={colors}
+            styles={styles}
           />
         </TouchableOpacity>
       ) : (
@@ -427,12 +436,16 @@ function FloorSvgBody({
   goalMarker,
   startLabel,
   goalLabel,
+  colors,
+  styles,
 }: {
   map: MapAsset;
   startMarker?: MarkerPoint | null;
   goalMarker?: MarkerPoint | null;
   startLabel?: string;
   goalLabel?: string;
+  colors: Colors;
+  styles: Styles;
 }) {
   const [boxWidth, setBoxWidth] = useState(0);
 
@@ -453,15 +466,23 @@ function FloorSvgBody({
               marker={startMarker}
               label={startLabel || "START"}
               type="start"
+              colors={colors}
+              styles={styles}
             />
           )}
 
           {startMarker && goalMarker && (
-            <DynamicRoute start={startMarker} goal={goalMarker} />
+            <DynamicRoute start={startMarker} goal={goalMarker} colors={colors} />
           )}
 
           {goalMarker && (
-            <Pin marker={goalMarker} label={goalLabel || "GOAL"} type="goal" />
+            <Pin
+              marker={goalMarker}
+              label={goalLabel || "GOAL"}
+              type="goal"
+              colors={colors}
+              styles={styles}
+            />
           )}
         </View>
       )}
@@ -473,10 +494,14 @@ function Pin({
   marker,
   label,
   type,
+  colors,
+  styles,
 }: {
   marker: MarkerPoint;
   label: string;
   type: "start" | "goal";
+  colors: Colors;
+  styles: Styles;
 }) {
   const bg = type === "start" ? "#EF4444" : colors.blue;
   const letter = type === "start" ? "S" : "G";
@@ -515,10 +540,14 @@ function OverviewPin({
   marker,
   label,
   type,
+  colors,
+  styles,
 }: {
   marker: MarkerPoint;
   label: string;
   type: "start" | "goal";
+  colors: Colors;
+  styles: Styles;
 }) {
   return (
     <View
@@ -539,9 +568,11 @@ function OverviewPin({
 function DynamicRoute({
   start,
   goal,
+  colors,
 }: {
   start: MarkerPoint;
   goal: MarkerPoint;
+  colors: Colors;
 }) {
   return (
     <Svg
@@ -569,12 +600,14 @@ function MapModal({
   zoom,
   setZoom,
   onClose,
+  styles,
 }: {
   title: string;
   map: MapAsset | null;
   zoom: number;
   setZoom: (v: number) => void;
   onClose: () => void;
+  styles: Styles;
 }) {
   const [boxWidth, setBoxWidth] = useState(0);
 
@@ -616,12 +649,7 @@ function MapModal({
           contentContainerStyle={styles.modalScrollContent}
         >
           <View
-            style={[
-              styles.modalMapWrap,
-              {
-                width: 360 * zoom,
-              },
-            ]}
+            style={[styles.modalMapWrap, { width: 360 * zoom }]}
             onLayout={(e) => setBoxWidth(e.nativeEvent.layout.width)}
           >
             {boxWidth > 0 && (
@@ -641,11 +669,15 @@ function RoomInput({
   value,
   onChangeText,
   icon,
+  colors,
+  styles,
 }: {
   label: string;
   value: string;
   onChangeText: (value: string) => void;
   icon: keyof typeof Ionicons.glyphMap;
+  colors: Colors;
+  styles: Styles;
 }) {
   return (
     <View style={styles.inputGroup}>
@@ -670,16 +702,16 @@ function RoomInput({
 function LocationCard({
   title,
   location,
+  styles,
 }: {
   title: string;
   location: RoomLocation;
+  styles: Styles;
 }) {
   return (
     <View style={styles.locationCard}>
       <Text style={styles.locationTitle}>{title}</Text>
-
       <Text style={styles.locationCode}>{location.rawCode}</Text>
-
       <Text style={styles.locationMeta}>
         {location.campusName} · Building {location.building || "-"} · Floor{" "}
         {location.floor ?? "-"}
@@ -695,301 +727,303 @@ function formatLevel(level: string) {
     .join(" ");
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    paddingHorizontal: 18,
-  },
-  content: {
-    paddingBottom: 130,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: "900",
-    color: colors.text,
-    marginTop: 18,
-    marginBottom: 16,
-  },
-  searchCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.xl,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-  },
-  inputGroup: {
-    marginBottom: 14,
-  },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: "900",
-    color: colors.muted,
-    textTransform: "uppercase",
-    marginBottom: 8,
-  },
-  inputBox: {
-    height: 52,
-    borderRadius: radius.lg,
-    backgroundColor: "#F8FAFC",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    gap: 10,
-  },
-  input: {
-    flex: 1,
-    fontSize: 17,
-    fontWeight: "800",
-    color: colors.text,
-  },
-  button: {
-    height: 52,
-    backgroundColor: colors.primary,
-    borderRadius: radius.lg,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    gap: 8,
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontWeight: "900",
-    fontSize: 16,
-  },
-  error: {
-    color: colors.red,
-    fontWeight: "800",
-    marginTop: 12,
-  },
-  summaryCard: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.xl,
-    padding: 18,
-    marginTop: 16,
-  },
-  summaryLabel: {
-    color: "#CBD5E1",
-    fontWeight: "800",
-  },
-  summaryTime: {
-    color: "#FFFFFF",
-    fontSize: 36,
-    fontWeight: "900",
-  },
-  summaryMeta: {
-    color: "#CBD5E1",
-    fontWeight: "700",
-    marginTop: 6,
-  },
-  stepCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    overflow: "hidden",
-    marginTop: 18,
-  },
-  stepHeader: {
-    padding: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
-  },
-  stepTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "900",
-    flex: 1,
-  },
-  badge: {
-    backgroundColor: "#DBEAFE",
-    color: colors.blue,
-    fontSize: 12,
-    fontWeight: "900",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radius.full,
-    overflow: "hidden",
-  },
-  mapBox: {
-    height: 300,
-    backgroundColor: "#F8FAFC",
-    position: "relative",
-  },
-  mapImage: {
-    width: "100%",
-    height: "100%",
-  },
-  overviewMarker: {
-    position: "absolute",
-    width: 30,
-    height: 30,
-    marginLeft: -15,
-    marginTop: -15,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#FFFFFF",
-    zIndex: 10,
-  },
-  overviewMarkerText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  dynamicOverviewRoute: {
-    position: "absolute",
-    borderTopWidth: 3,
-    borderStyle: "dashed",
-    borderColor: colors.blue,
-    zIndex: 5,
-  },
-  svgBox: {
-    width: "100%",
-    backgroundColor: "#F8FAFC",
-    overflow: "hidden",
-  },
-  pin: {
-    position: "absolute",
-    width: 42,
-    height: 42,
-    marginLeft: -21,
-    marginTop: -21,
-    borderRadius: 21,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 4,
-    borderColor: "#FFFFFF",
-    zIndex: 10,
-  },
-  pinText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "900",
-  },
-  pinLabel: {
-    position: "absolute",
-    marginLeft: -42,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    zIndex: 11,
-  },
-  pinLabelText: {
-    color: "#111827",
-    fontSize: 13,
-    fontWeight: "900",
-  },
-  emptyCard: {
-    height: 260,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
-  },
-  emptyTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: "900",
-    marginTop: 10,
-  },
-  emptyText: {
-    color: colors.muted,
-    textAlign: "center",
-    marginTop: 6,
-  },
-  stepText: {
-    color: colors.muted,
-    fontSize: 15,
-    lineHeight: 22,
-    padding: 16,
-  },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: "900",
-    marginTop: 24,
-    marginBottom: 12,
-  },
-  locationCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    marginBottom: 12,
-  },
-  locationTitle: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: "900",
-    textTransform: "uppercase",
-  },
-  locationCode: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: "900",
-    marginTop: 8,
-  },
-  locationMeta: {
-    color: colors.muted,
-    marginTop: 4,
-    fontWeight: "700",
-  },
-  modalScreen: {
-    flex: 1,
-    backgroundColor: "#020617",
-  },
-  modalHeader: {
-    paddingTop: 60,
-    paddingHorizontal: 18,
-    paddingBottom: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  modalTitle: {
-    color: "#FFFFFF",
-    fontSize: 20,
-    fontWeight: "900",
-  },
-  zoomControls: {
-    flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 18,
-    marginBottom: 10,
-  },
-  zoomButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  zoomText: {
-    color: colors.text,
-    fontSize: 24,
-    fontWeight: "900",
-  },
-  modalScrollContent: {
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
-  },
-  modalMapWrap: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    overflow: "hidden",
-  },
-  googleMapBox: {
-    height: 360,
-    backgroundColor: "#FFFFFF",
-  },
-});
+function makeStyles(colors: Colors) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.bg,
+      paddingHorizontal: 18,
+    },
+    content: {
+      paddingBottom: 130,
+    },
+    title: {
+      fontSize: 32,
+      fontWeight: "900",
+      color: colors.text,
+      marginTop: 18,
+      marginBottom: 16,
+    },
+    searchCard: {
+      backgroundColor: colors.card,
+      borderRadius: radius.xl,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    inputGroup: {
+      marginBottom: 14,
+    },
+    inputLabel: {
+      fontSize: 12,
+      fontWeight: "900",
+      color: colors.muted,
+      textTransform: "uppercase",
+      marginBottom: 8,
+    },
+    inputBox: {
+      height: 52,
+      borderRadius: radius.lg,
+      backgroundColor: colors.bg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 14,
+      gap: 10,
+    },
+    input: {
+      flex: 1,
+      fontSize: 17,
+      fontWeight: "800",
+      color: colors.text,
+    },
+    button: {
+      height: 52,
+      backgroundColor: colors.primary,
+      borderRadius: radius.lg,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      gap: 8,
+    },
+    buttonText: {
+      color: "#FFFFFF",
+      fontWeight: "900",
+      fontSize: 16,
+    },
+    error: {
+      color: colors.red,
+      fontWeight: "800",
+      marginTop: 12,
+    },
+    summaryCard: {
+      backgroundColor: colors.primary,
+      borderRadius: radius.xl,
+      padding: 18,
+      marginTop: 16,
+    },
+    summaryLabel: {
+      color: "#CBD5E1",
+      fontWeight: "800",
+    },
+    summaryTime: {
+      color: "#FFFFFF",
+      fontSize: 36,
+      fontWeight: "900",
+    },
+    summaryMeta: {
+      color: "#CBD5E1",
+      fontWeight: "700",
+      marginTop: 6,
+    },
+    stepCard: {
+      backgroundColor: colors.card,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: "hidden",
+      marginTop: 18,
+    },
+    stepHeader: {
+      padding: 16,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    stepTitle: {
+      color: colors.text,
+      fontSize: 18,
+      fontWeight: "900",
+      flex: 1,
+    },
+    badge: {
+      backgroundColor: "#DBEAFE",
+      color: colors.blue,
+      fontSize: 12,
+      fontWeight: "900",
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: radius.full,
+      overflow: "hidden",
+    },
+    mapBox: {
+      height: 300,
+      backgroundColor: colors.bg,
+      position: "relative",
+    },
+    mapImage: {
+      width: "100%",
+      height: "100%",
+    },
+    overviewMarker: {
+      position: "absolute",
+      width: 30,
+      height: 30,
+      marginLeft: -15,
+      marginTop: -15,
+      borderRadius: 15,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 3,
+      borderColor: "#FFFFFF",
+      zIndex: 10,
+    },
+    overviewMarkerText: {
+      color: "#FFFFFF",
+      fontSize: 12,
+      fontWeight: "900",
+    },
+    dynamicOverviewRoute: {
+      position: "absolute",
+      borderTopWidth: 3,
+      borderStyle: "dashed",
+      borderColor: colors.blue,
+      zIndex: 5,
+    },
+    svgBox: {
+      width: "100%",
+      backgroundColor: colors.bg,
+      overflow: "hidden",
+    },
+    pin: {
+      position: "absolute",
+      width: 42,
+      height: 42,
+      marginLeft: -21,
+      marginTop: -21,
+      borderRadius: 21,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 4,
+      borderColor: "#FFFFFF",
+      zIndex: 10,
+    },
+    pinText: {
+      color: "#FFFFFF",
+      fontSize: 16,
+      fontWeight: "900",
+    },
+    pinLabel: {
+      position: "absolute",
+      marginLeft: -42,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 16,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      zIndex: 11,
+    },
+    pinLabelText: {
+      color: colors.text,
+      fontSize: 13,
+      fontWeight: "900",
+    },
+    emptyCard: {
+      height: 260,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 20,
+    },
+    emptyTitle: {
+      color: colors.text,
+      fontSize: 18,
+      fontWeight: "900",
+      marginTop: 10,
+    },
+    emptyText: {
+      color: colors.muted,
+      textAlign: "center",
+      marginTop: 6,
+    },
+    stepText: {
+      color: colors.muted,
+      fontSize: 15,
+      lineHeight: 22,
+      padding: 16,
+    },
+    sectionTitle: {
+      color: colors.text,
+      fontSize: 20,
+      fontWeight: "900",
+      marginTop: 24,
+      marginBottom: 12,
+    },
+    locationCard: {
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: 12,
+    },
+    locationTitle: {
+      color: colors.muted,
+      fontSize: 12,
+      fontWeight: "900",
+      textTransform: "uppercase",
+    },
+    locationCode: {
+      color: colors.text,
+      fontSize: 22,
+      fontWeight: "900",
+      marginTop: 8,
+    },
+    locationMeta: {
+      color: colors.muted,
+      marginTop: 4,
+      fontWeight: "700",
+    },
+    modalScreen: {
+      flex: 1,
+      backgroundColor: "#020617",
+    },
+    modalHeader: {
+      paddingTop: 60,
+      paddingHorizontal: 18,
+      paddingBottom: 16,
+      flexDirection: "row",
+      justifyContent: "space-between",
+    },
+    modalTitle: {
+      color: "#FFFFFF",
+      fontSize: 20,
+      fontWeight: "900",
+    },
+    zoomControls: {
+      flexDirection: "row",
+      gap: 12,
+      paddingHorizontal: 18,
+      marginBottom: 10,
+    },
+    zoomButton: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      backgroundColor: "#FFFFFF",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    zoomText: {
+      color: colors.text,
+      fontSize: 24,
+      fontWeight: "900",
+    },
+    modalScrollContent: {
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 20,
+    },
+    modalMapWrap: {
+      backgroundColor: "#FFFFFF",
+      borderRadius: 18,
+      overflow: "hidden",
+    },
+    googleMapBox: {
+      height: 360,
+      backgroundColor: "#FFFFFF",
+    },
+  });
+}
