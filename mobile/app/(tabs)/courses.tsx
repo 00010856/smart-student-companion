@@ -108,11 +108,7 @@ export default function CoursesScreen() {
                 </Text>
               </View>
 
-              <Ionicons
-                name="chevron-forward"
-                size={22}
-                color={colors.muted}
-              />
+              <Ionicons name="chevron-forward" size={22} color={colors.muted} />
             </TouchableOpacity>
           ))
         )}
@@ -128,11 +124,13 @@ function buildCoursesFromEvents(events: EventItem[]): CourseSummary[] {
   for (const event of events) {
     const name = event.course || "";
 
-    if (
-      !name ||
-      name.trim().toLowerCase() ===
-      "just an event. not a full course."
-    ) {
+    if (!name || name.trim().length === 0) {
+      continue;
+    }
+
+    const eventOccurance = events.filter((e) => e.course === name).length;
+
+    if (eventOccurance < 3) {
       continue;
     }
 
